@@ -24,7 +24,7 @@ export function AskPage() {
   const hasKey = Boolean(settings.llmApiKey);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (messages.length) bottomRef.current?.scrollIntoView({ behavior: "instant", block: "end" });
   }, [messages]);
 
   async function send(text: string) {
@@ -102,8 +102,8 @@ export function AskPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-8.5rem)] flex-col">
-      <div className="flex items-center justify-between px-4 pt-4">
+    <div className="radar-ask">
+      <div className="radar-heading">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">问一问</h1>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -111,14 +111,14 @@ export function AskPage() {
           </p>
         </div>
         {messages.length > 0 && (
-          <button className="btn-ghost !px-3 !py-1.5 text-xs" onClick={clearChat}>
+          <button className="btn-ghost !px-3 !py-1.5 text-xs" onClick={clearChat} disabled={busy}>
             清空
           </button>
         )}
       </div>
 
       {!hasKey && (
-        <div className="mx-4 mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+        <div className="radar-notice">
           还没有配置模型 API Key。
           <Link to="/settings" className="ml-1 font-medium underline">
             去设置
@@ -126,13 +126,13 @@ export function AskPage() {
         </div>
       )}
 
-      <div className="flex-1 space-y-4 px-4 py-4">
+      <div className="radar-thread space-y-4">
         {messages.length === 0 && (
-          <div className="space-y-3 pt-6">
+          <div className="radar-prompts">
             <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-              试试这些问题：
+              推荐问题
             </p>
-            <div className="mx-auto flex max-w-sm flex-wrap justify-center gap-2">
+            <div className="radar-prompt-grid">
               {SUGGESTED_QUESTIONS.map((q) => (
                 <button
                   key={q}
@@ -190,17 +190,17 @@ export function AskPage() {
         <div ref={bottomRef} />
       </div>
 
-      <div className="sticky bottom-[60px] z-20 bg-gradient-to-t from-slate-50 via-slate-50/95 to-transparent px-4 pb-2 pt-3 dark:from-slate-950 dark:via-slate-950/95">
+      <div className="radar-composer">
         <div className="card flex items-end gap-2 p-2">
           <textarea
             className="max-h-32 min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2 text-[14px] outline-none"
             rows={1}
-            placeholder={hasKey ? "问点什么…" : "请先配置 API Key"}
+            aria-label="向私人问答提问" placeholder={hasKey ? "问点什么…" : "请先配置 API Key"}
             value={input}
             disabled={!hasKey}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 send(input);
               }

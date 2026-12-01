@@ -81,8 +81,8 @@ export function TodayPage() {
   }
 
   return (
-    <div className="space-y-4 px-4 pb-6 pt-4">
-      <div className="flex items-start justify-between gap-3">
+    <div className="radar-today">
+      <div className="radar-heading">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">今日推荐</h1>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -95,7 +95,7 @@ export function TodayPage() {
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="radar-stats">
         <Stat label="今日新增" value={todayCount} />
         <Stat label="库中岗位" value={jobs.length} />
         <Stat label="已投递" value={Object.keys(marks.applied).length} />
@@ -108,7 +108,7 @@ export function TodayPage() {
         </div>
       )}
 
-      <div className="flex rounded-xl bg-slate-100 p-1 text-xs dark:bg-slate-800">
+      <div className="radar-filter">
         {(
           [
             ["all", "全部"],
@@ -118,7 +118,7 @@ export function TodayPage() {
         ).map(([key, label]) => (
           <button
             key={key}
-            onClick={() => setFilter(key)}
+            aria-pressed={filter === key} onClick={() => setFilter(key)}
             className={clsx(
               "flex-1 rounded-lg py-1.5 font-medium transition",
               filter === key
@@ -132,7 +132,7 @@ export function TodayPage() {
       </div>
 
       {groups.length === 0 ? (
-        <div className="card px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+        <div className="card radar-empty px-5 py-10 text-center text-sm">
           {jobs.length === 0 ? (
             <>
               <p className="font-medium text-slate-700 dark:text-slate-200">还没有岗位数据</p>
@@ -171,7 +171,7 @@ export function TodayPage() {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="card px-3 py-2.5 text-center">
+    <div className="card radar-stat" data-illuminate>
       <div className="text-lg font-semibold tabular-nums">{value}</div>
       <div className="text-[11px] text-slate-500 dark:text-slate-400">{label}</div>
     </div>

@@ -28,6 +28,8 @@ export type PortfolioScreenshot = {
 
 export type PortfolioProject = {
   slug: string;
+  category?: string;
+  architecture?: PortfolioDecision[];
   name: string;
   nameEn?: string;
   year?: string;
@@ -74,6 +76,14 @@ export type SkillGroup = {
 
 export type PortfolioData = {
   schemaVersion: 1;
+  practices?: Array<{
+    topic: string;
+    title: string;
+    scenario: string;
+    steps: string[];
+    projectSlug: string;
+    links: PortfolioLink[];
+  }>;
   contentUpdatedAt?: string;
   profileGeneratedAt?: string;
   identity: {

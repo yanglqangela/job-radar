@@ -187,14 +187,22 @@ def test_projection_diff_detects_stale_output():
 def test_real_content_builds():
     content = json.loads((ROOT / "content" / "portfolio.json").read_text(encoding="utf-8"))
     data, warnings = build_portfolio(content, None, public_dir=PUBLIC_DIR)
-    assert len(data["projects"]) == 5
-    assert {project["slug"] for project in data["projects"]} == {
+    assert [project["slug"] for project in data["projects"]] == [
+        project["slug"] for project in content["projects"]
+    ]
+    assert {project["slug"] for project in data["projects"]} >= {
         "lq-agent",
         "kb-agent",
         "job-radar",
         "dosh-global",
         "cpi",
+        "zhixing-code",
+        "dohx-main",
+        "crm-hermes-mvp",
+        "skillshub",
+        "compute-asset-platform",
     }
+    assert all(practice["projectSlug"] for practice in data["practices"])
     assert data["timeline"]["items"]
     # 邮箱为空只应产生一条提示
     assert any("contact.email" in warning for warning in warnings)

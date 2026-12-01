@@ -25,7 +25,7 @@ export function JobCard({
   const host = safeHost(job.url);
 
   return (
-    <article className={clsx("card p-4 transition", applied && "opacity-75")}>
+    <article className={clsx("card radar-job p-4 transition", applied && "opacity-75")} data-illuminate>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
@@ -85,12 +85,12 @@ export function JobCard({
             去投递
           </a>
         )}
-        <button className="btn-ghost !px-3 !py-1.5 text-xs" onClick={() => onFavorite(job)}>
+        <button className="btn-ghost !px-3 !py-1.5 text-xs" aria-pressed={favorite} onClick={() => onFavorite(job)}>
           {favorite ? "取消收藏" : "收藏"}
         </button>
         <button
           className={clsx("btn-ghost !px-3 !py-1.5 text-xs", applied && "!border-brand-300 !text-brand-600")}
-          onClick={() => onApplied(job)}
+          aria-pressed={applied} onClick={() => onApplied(job)}
         >
           {applied ? "取消已投" : "标记已投"}
         </button>
@@ -106,7 +106,7 @@ export function JobCard({
         </button>
         <button
           className="btn-ghost !px-3 !py-1.5 text-xs"
-          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open} onClick={() => setOpen((v) => !v)}
         >
           {open ? "收起" : "详情"}
         </button>

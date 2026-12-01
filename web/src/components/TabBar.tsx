@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { clsx } from "../lib/util";
+import { RadarInstrument } from "./RadarSurface";
 
 function Icon({ name }: { name: "today" | "ask" | "settings" }) {
   if (name === "today") {
@@ -29,33 +29,27 @@ function Icon({ name }: { name: "today" | "ask" | "settings" }) {
 }
 
 const ITEMS = [
-  { to: "/today", label: "今日", name: "today" as const },
-  { to: "/ask", label: "问一问", name: "ask" as const },
+  { to: "/today", label: "今日岗位", name: "today" as const },
+  { to: "/ask", label: "私人问答", name: "ask" as const },
   { to: "/settings", label: "设置", name: "settings" as const },
 ];
 
 export function TabBar() {
   return (
-    <nav className="pf-workspace-tabbar safe-bottom fixed inset-x-0 bottom-0 z-30 border-t backdrop-blur">
-      <div className="mx-auto flex max-w-app items-stretch">
+    <nav className="radar-tabs" aria-label="工作台导航">
+      <div className="radar-tabs-inner">
         {ITEMS.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
-            className={({ isActive }) =>
-              clsx(
-                "flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium transition",
-                isActive
-                  ? "text-brand-600 dark:text-brand-300"
-                  : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-200",
-              )
-            }
+            className={({ isActive }) => isActive ? "is-active" : undefined}
           >
             <Icon name={item.name} />
             {item.label}
           </NavLink>
         ))}
       </div>
+      <RadarInstrument />
     </nav>
   );
 }

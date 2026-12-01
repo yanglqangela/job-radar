@@ -1,51 +1,78 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ProjectDeck } from "../components/portfolio/ProjectDeck";
-import { SiteHeader } from "../components/portfolio/SiteHeader";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { loadPortfolio } from "../lib/portfolio";
+import { useGalleryOptics } from "../hooks/useGalleryOptics";
+import { assetUrl, cssAssetUrl, loadPortfolio } from "../lib/portfolio";
 import type { PortfolioData } from "../types.portfolio";
+import "../orbital-gallery.css";
 
-export function ProjectsPage() {
-  const [data, setData] = useState<PortfolioData | null>(null);
-  useDocumentTitle(data ? `项目展厅 · ${data.identity.name}` : "项目展厅");
-
-  useEffect(() => {
-    let active = true;
-    loadPortfolio().then((portfolio) => active && setData(portfolio));
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  if (!data) {
-    return <PublicLoading label="正在读取项目展厅" />;
-  }
+function GalleryRoom({ data }: { data: PortfolioData }) {
+  const room = useGalleryOptics();
+  const [filter, setFilter] = useState("");
+  const categories = Array.from(new Set(data.projects.flatMap((project) => project.category ? [project.category] : [])));
+  const projects = filter ? data.projects.filter((project) => project.category === filter) : data.projects;
+  const moveRoom = useCallback((progress: number) => {
+    room.current?.style.setProperty("--tour", progress.toFixed(4));
+  }, [room]);
+  const architecture = assetUrl("assets/gallery/atrium.webp");
 
   return (
-    <div className="pf min-h-[100dvh] overflow-x-clip">
-      <SiteHeader identity={data.identity} workspace={data.workspace} />
-      <main className="pf-subpage-main">
-        <div className="pf-container pf-page-intro">
-          <p className="pf-page-kicker">SELECTED WORK / 2026</p>
-          <h1 className="pf-page-title">项目展厅</h1>
-          <p className="pf-page-lede">从求职 Agent、知识库问答到 AI 调研系统，每个项目都拆成一份可继续阅读的案例。</p>
+    <div className="museum-gallery" ref={room}>
+      <div className="gallery-room" aria-hidden="true">
+        <img className="gallery-horizon" src={architecture} alt="" />
+        <img className="gallery-masonry" src={architecture} alt="" fetchPriority="high"
+          style={{ maskImage: cssAssetUrl("assets/gallery/oculus-mask.png") }} />
+        <div className="gallery-room-shade" />
+      </div>
+      <header className="gallery-mast gallery-width">
+        <Link className="gallery-signature" to="/"><i aria-hidden="true" />{data.identity.name}</Link>
+        <nav aria-label="展厅导航">
+          <Link to="/practices">工程实践</Link>
+          <Link to="/"><span aria-hidden="true">←</span> 返回首页</Link>
+        </nav>
+      </header>
+      <main>
+        <div className="gallery-catalog gallery-width">
+          <h1>项目展厅</h1>
+          <div className="gallery-filters" role="group" aria-label="项目筛选">
+            {["", ...categories].map((category) => (
+              <button key={category} type="button" aria-pressed={filter === category}
+                onClick={() => setFilter(category)}>{category || "全部项目"}</button>
+            ))}
+          </div>
+          <label className="gallery-filter-select">
+            <span className="sr-only">筛选项目类别</span>
+            <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+              {["", ...categories].map((category) => <option key={category} value={category}>{category || "全部项目"}</option>)}
+            </select>
+          </label>
         </div>
-        <ProjectDeck data={data} />
+        <ProjectDeck key={filter} projects={projects} onTravel={moveRoom} />
       </main>
-      <div className="pf-grain" aria-hidden="true" />
     </div>
   );
 }
 
-function PublicLoading({ label }: { label: string }) {
+export function ProjectsPage() {
+  const [data, setData] = useState<PortfolioData | null>(null);
+  const [loading, setLoading] = useState(true);
+  useDocumentTitle(data ? `项目展厅 · ${data.identity.name}` : "项目展厅");
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    let active = true;
+    loadPortfolio().then((portfolio) => {
+      if (active) { setData(portfolio); setLoading(false); }
+    });
+    return () => { active = false; };
+  }, []);
+
+  if (data) return <GalleryRoom data={data} />;
   return (
-    <div className="pf flex min-h-[100dvh] items-center justify-center">
-      <p className="flex items-center gap-3 text-[13px] text-[var(--pf-ink-soft)]">
-        <span className="pf-status-dot" aria-hidden="true" />
-        {label}
-      </p>
-      <Link to="/" className="sr-only">返回首页</Link>
-    </div>
+    <main className="gallery-state">
+      <p role="status">{loading ? "正在读取项目展厅…" : "暂时无法读取项目展厅。"}</p>
+      {!loading && <Link to="/">返回首页 →</Link>}
+    </main>
   );
 }

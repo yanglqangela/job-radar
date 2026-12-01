@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthGate } from "./components/AuthGate";
 import { WorkspaceLayout } from "./components/WorkspaceLayout";
+import { SurfaceLight } from "./components/SurfaceLight";
 import {
   AppContext,
   type Session,
@@ -18,6 +19,7 @@ import { AdminPage } from "./pages/AdminPage";
 import { PortfolioPage } from "./pages/PortfolioPage";
 import { ProjectPage } from "./pages/ProjectPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
+import { PracticesPage } from "./pages/PracticesPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TodayPage } from "./pages/TodayPage";
 import type { Meta } from "./types";
@@ -102,9 +104,11 @@ export default function App() {
   return (
     <HashRouter>
       <AppContext.Provider value={ctx}>
+        <SurfaceLight />
         <Routes>
           <Route path="/" element={<PortfolioPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/practices" element={<PracticesPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/project/:slug" element={<ProjectPage />} />
           <Route path="/agent" element={<AgentPage />} />

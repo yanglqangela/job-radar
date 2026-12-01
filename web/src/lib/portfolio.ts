@@ -1,6 +1,6 @@
 /** 公开作品集数据加载；与加密的 meta/profile/digest 无关 */
 
-import type { PortfolioData } from "../types.portfolio";
+import type { PortfolioData, PortfolioProject } from "../types.portfolio";
 
 const BASE = import.meta.env.BASE_URL;
 const DRAFT_KEY = "job-radar-portfolio-draft";
@@ -9,6 +9,8 @@ export type PortfolioDraft = {
   identity?: Partial<PortfolioData["identity"]>;
   hero?: Partial<PortfolioData["hero"]>;
   workspace?: Partial<NonNullable<PortfolioData["workspace"]>>;
+  projects?: PortfolioProject[];
+  projectBaseSlugs?: string[];
 };
 
 export function loadPortfolioDraft(): PortfolioDraft | null {
@@ -21,24 +23,33 @@ export function loadPortfolioDraft(): PortfolioDraft | null {
 }
 
 export function savePortfolioDraft(draft: PortfolioDraft): void {
-  try {
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-  } catch {
-    // 浏览器禁用 localStorage 时仍允许继续浏览网站。
-  }
+  window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
 }
 
-function applyDraft(data: PortfolioData, draft: PortfolioDraft | null): PortfolioData {
+export function applyDraft(data: PortfolioData, draft: PortfolioDraft | null): PortfolioData {
   if (!draft) return data;
+  const draftProjects = Array.isArray(draft.projects) ? draft.projects : undefined;
+  // Drafts created before the catalogue expanded could only remove these five published projects.
+  const known = new Set(Array.isArray(draft.projectBaseSlugs)
+    ? draft.projectBaseSlugs : ["lq-agent", "kb-agent", "job-radar", "dosh-global", "cpi"]);
+  const published = new Map(data.projects.map((project) => [project.slug, project]));
+  const edited = draftProjects?.map((project) => {
+    known.add(project.slug);
+    const base = published.get(project.slug);
+    const screenshots = !draft.projectBaseSlugs && project.slug === "cpi" && !project.screenshots?.length
+      ? base?.screenshots : project.screenshots;
+    return { ...base, ...project, screenshots: screenshots ?? [] };
+  });
   return {
     ...data,
     identity: { ...data.identity, ...(draft.identity || {}) },
     hero: { ...data.hero, ...(draft.hero || {}) },
     workspace: { ...data.workspace, ...(draft.workspace || {}) },
+    projects: edited ? [...edited, ...data.projects.filter((project) => !known.has(project.slug))] : data.projects,
   };
 }
 
-export async function loadPortfolio(): Promise<PortfolioData | null> {
+export async function loadPortfolio(withDraft = true): Promise<PortfolioData | null> {
   try {
     const res = await fetch(`${BASE}data/portfolio.json?ts=${Date.now()}`, {
       cache: "no-store",
@@ -55,7 +66,7 @@ export async function loadPortfolio(): Promise<PortfolioData | null> {
     ) {
       return null;
     }
-    return applyDraft(data, loadPortfolioDraft());
+    return withDraft ? applyDraft(data, loadPortfolioDraft()) : data;
   } catch {
     return null;
   }
@@ -63,7 +74,13 @@ export async function loadPortfolio(): Promise<PortfolioData | null> {
 
 /** 截图和静态资源都走 BASE_URL，兼容 "./" 与 "/<repo>/" 两种部署 base */
 export function assetUrl(src: string): string {
+  if (/^(?:data:|blob:|https?:\/\/|\/\/)/i.test(src)) return src;
   return `${BASE}${src.replace(/^\/+/, "")}`;
+}
+
+// CSS variables resolve relative URLs against the bundled stylesheet under assets/.
+export function cssAssetUrl(src: string): string {
+  return `url("${new URL(assetUrl(src), document.baseURI).href}")`;
 }
 
 export function mailtoHref(email: string): string {

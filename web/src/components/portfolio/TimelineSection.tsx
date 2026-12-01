@@ -7,17 +7,14 @@ export function TimelineSection({ data }: { data: PortfolioData }) {
   return (
     <SectionShell
       id="experience"
-      index="02"
       title={timeline.title}
-      titleEn={timeline.titleEn}
-      note="从算法工程到 AI 产品，两条线都走过；按时间倒序。"
     >
       <ol className="pf-timeline">
         {timeline.items.map((item, index) => {
           const tags = (item.tags || []).filter((tag) => !item.role?.includes(tag));
           const year = item.period?.match(/\d{4}/)?.[0] || "—";
           return (
-            <li key={`${item.org}-${item.role}-${item.period}-${index}`} className="pf-entry">
+            <li key={`${item.org}-${item.role}-${item.period}-${index}`} className="pf-entry" data-illuminate>
               <div className="pf-entry-date">
                 <span className="pf-entry-year">{year}</span>
                 <span className="pf-entry-period">{item.period}</span>

@@ -1,0 +1,44 @@
+.journey-scenery {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #101c30;
+}
+
+.journey-scenery-hall {
+  position: absolute;
+  inset: -3%;
+  width: 106%;
+  height: 106%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 54% 60%;
+  transform-origin: 59% 59%;
+  transform: translate3d(calc(var(--look-x, 0) * -1.3vw), calc(var(--look-y, 0) * -1.2vh), 0)
+    scale(calc(1 + var(--journey-progress, 0) * .5));
+  will-change: transform;
+}
+
+.journey-scenery-haze {
+  position: absolute;
+  inset: -2%;
+  background:
+    radial-gradient(ellipse at 10% 44%, #07101c45 0, transparent 48%),
+    linear-gradient(90deg, #040d1bd1 0%, #06132687 20%, #09142330 48%, #101a3045 73%, #07101f8a 100%),
+    linear-gradient(0deg, #040e1b80 0%, transparent 26% 72%, #050d1b6e 100%);
+  transform: translate3d(calc(var(--look-x, 0) * .75vw), calc(var(--look-y, 0) * .6vh), 0);
+}
+
+@media (max-width: 680px) {
+  .journey-scenery-hall { object-position: 50% 60%; }
+  .journey-scenery-haze {
+    background: linear-gradient(90deg, #040c1877, #09142240 54%, #0d1b2d4d),
+      linear-gradient(0deg, #050d1d91 0%, transparent 40% 69%, #06102090 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-scenery-hall, .journey-scenery-haze { transform: none; will-change: auto; }
+}

@@ -1,7 +1,8 @@
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useApp } from "../lib/appContext";
 import { TabBar } from "./TabBar";
+import { RadarSurface } from "./RadarSurface";
 
 const TITLES: Record<string, string> = {
   "/today": "今日岗位 · 求职雷达",
@@ -13,55 +14,19 @@ export function WorkspaceLayout() {
   const { session, loading, lock } = useApp();
   const location = useLocation();
   useDocumentTitle(TITLES[location.pathname] ?? "求职雷达");
-
-  if (loading) {
-    return (
-      <div className="flex min-h-[100dvh] items-center justify-center">
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-200 border-t-brand-600" />
-      </div>
-    );
-  }
-
-  if (!session) {
-    return (
-      <Navigate
-        to="/unlock"
-        replace
-        state={{ from: location.pathname + location.search }}
-      />
-    );
-  }
+  if (loading) return <RadarSurface className="radar-pending"><p role="status">正在读取工作台…</p></RadarSurface>;
+  if (!session) return <Navigate to="/unlock" replace state={{ from: location.pathname + location.search }} />;
 
   return (
-    <div className="pf pf-workspace min-h-[100dvh] pb-24">
-      <header className="pf-workspace-header sticky top-0 z-20 border-b backdrop-blur">
-        <div className="mx-auto flex h-12 max-w-app items-center justify-between px-4">
-          <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand-600 text-white">
-              <svg
-                viewBox="0 0 32 32"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-              >
-                <path d="M8 22l8-13 8 13" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-            <span className="text-sm font-semibold tracking-tight">求职雷达</span>
-          </div>
-          <button
-            className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400"
-            onClick={lock}
-          >
-            锁定
-          </button>
-        </div>
+    <RadarSurface>
+      <header className="radar-mast">
+        <Link className="radar-brand" to="/today"><i aria-hidden="true" />求职雷达</Link>
+        <div className="radar-mast-actions"><Link to="/">返回作品集</Link><button type="button" onClick={lock}>锁定工作台</button></div>
       </header>
-      <main className="pf-workspace-main mx-auto w-full max-w-app">
-        <Outlet />
-      </main>
-      <TabBar />
-    </div>
+      <div className="radar-frame">
+        <TabBar />
+        <main className="radar-main" key={location.pathname}><Outlet /></main>
+      </div>
+    </RadarSurface>
   );
 }

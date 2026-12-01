@@ -16,6 +16,7 @@ ALLOWED_KEYS = {
     "timeline",
     "projects",
     "skills",
+    "practices",
     "seo",
     "workspace",
 }
@@ -63,6 +64,8 @@ def test_links_are_safe():
     links = list((data.get("contact") or {}).get("links") or [])
     for project in data["projects"]:
         links.extend(project.get("links") or [])
+    for practice in data.get("practices", []):
+        links.extend(practice.get("links") or [])
     for link in links:
         assert link["label"]
         assert link["url"].startswith(("https://", "http://", "mailto:")), link

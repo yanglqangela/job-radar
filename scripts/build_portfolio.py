@@ -340,15 +340,6 @@ def build_projects(
         if not apply_override({}, override_for(overrides, raw.get("name", ""))):
             continue
 
-        decisions: list[dict[str, str]] = []
-        for decision in raw.get("decisions") or []:
-            if not isinstance(decision, dict):
-                continue
-            title = redact(decision.get("title"))
-            detail = redact(decision.get("detail"))
-            if title and detail:
-                decisions.append({"title": title, "detail": detail})
-
         metrics: list[dict[str, str]] = []
         for metric in raw.get("metrics") or []:
             if not isinstance(metric, dict):
@@ -357,15 +348,6 @@ def build_projects(
             label = redact(metric.get("label"))
             if value and label:
                 metrics.append({"value": value, "label": label})
-
-        backend: list[dict[str, str]] = []
-        for feature in raw.get("backend") or []:
-            if not isinstance(feature, dict):
-                continue
-            title = redact(feature.get("title"))
-            detail = redact(feature.get("detail"))
-            if title and detail:
-                backend.append({"title": title, "detail": detail})
 
         cover = redact(raw.get("cover"))
         cover_src = ""
@@ -386,8 +368,10 @@ def build_projects(
             "pitch": redact(raw.get("pitch")),
             "problem": redact(raw.get("problem")),
             "role": redact(raw.get("role")),
-            "decisions": decisions,
-            "backend": backend,
+            "category": redact(raw.get("category")),
+            "architecture": build_project_notes(raw.get("architecture")),
+            "decisions": build_project_notes(raw.get("decisions")),
+            "backend": build_project_notes(raw.get("backend")),
             "stack": clean_lines(raw.get("stack") or []),
             "highlights": clean_lines(raw.get("highlights") or []),
             "metrics": metrics,
@@ -405,6 +389,16 @@ def build_projects(
         projects.append(project)
 
     return projects
+
+
+def build_project_notes(items: Any) -> list[dict[str, str]]:
+    notes = []
+    for item in items or []:
+        if isinstance(item, dict):
+            title, detail = redact(item.get("title")), redact(item.get("detail"))
+            if title and detail:
+                notes.append({"title": title, "detail": detail})
+    return notes
 
 
 def build_skills(
@@ -486,6 +480,18 @@ def build_portfolio(
         "timeline": build_timeline(content, profile, warnings, strict),
         "projects": projects,
         "skills": build_skills(content, slugs, warnings, strict),
+        "practices": [
+            {
+                "topic": redact(entry.get("topic")),
+                "title": redact(entry.get("title")),
+                "scenario": redact(entry.get("scenario")),
+                "steps": clean_lines(entry.get("steps") or []),
+                "projectSlug": entry.get("projectSlug") if entry.get("projectSlug") in slugs else "",
+                "links": build_links(entry.get("links"), warnings, strict),
+            }
+            for entry in content.get("practices", [])
+            if isinstance(entry, dict) and entry.get("title")
+        ],
         "seo": clean(content.get("seo") or {}),
         "workspace": clean(content.get("workspace") or {}),
     }
@@ -518,6 +524,7 @@ PROJECTION_KEYS = (
     "hero",
     "projects",
     "skills",
+    "practices",
     "seo",
     "workspace",
 )

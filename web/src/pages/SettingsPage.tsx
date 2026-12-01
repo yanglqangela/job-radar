@@ -74,15 +74,17 @@ export function SettingsPage() {
   const counts = session?.digest.run.counts;
 
   return (
-    <div className="space-y-4 px-4 pb-6 pt-4">
-      <div>
-        <h1 className="text-lg font-semibold tracking-tight">设置</h1>
-        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-          API Key 与偏好只保存在本机浏览器
-        </p>
+    <div className="radar-settings">
+      <div className="radar-heading">
+        <div>
+          <h1 className="text-lg font-semibold tracking-tight">设置</h1>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            API Key 与偏好只保存在本机浏览器
+          </p>
+        </div>
       </div>
 
-      <section className="card space-y-3 p-4">
+      <section className="card radar-panel space-y-3 p-4" data-illuminate>
         <h2 className="text-sm font-semibold">模型</h2>
         <label className="block">
           <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Base URL</span>
@@ -135,7 +137,7 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="card space-y-3 p-4">
+      <section className="card radar-panel space-y-3 p-4" data-illuminate>
         <h2 className="text-sm font-semibold">本机访问</h2>
         <div className="flex items-center justify-between text-[13px]">
           <span className="text-slate-600 dark:text-slate-300">记住本机（免密打开）</span>
@@ -161,7 +163,7 @@ export function SettingsPage() {
         </p>
       </section>
 
-      <section className="card space-y-2 p-4 text-[13px]">
+      <section className="card radar-panel space-y-2 p-4 text-[13px]" data-illuminate>
         <h2 className="text-sm font-semibold">数据状态</h2>
         <Row label="上次更新" value={meta?.lastRunAt ? relativeTime(meta.lastRunAt) : "—"} />
         <Row label="生成时间" value={session?.digest.generatedAt ? relativeTime(session.digest.generatedAt) : "—"} />
@@ -183,7 +185,7 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="px-1 text-[11px] leading-relaxed text-slate-400">
+      <section className="radar-settings-notes text-[11px] leading-relaxed text-slate-400">
         <p>· 简历与知识库以 AES-GCM 密文存放在公开仓库，密码不会上传。</p>
         <p>· 问答请求由浏览器直接发往你配置的模型服务，不经过任何中转。</p>
         <p>· 页面不加载第三方脚本、字体或统计。</p>

@@ -1,58 +1,54 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { agentHref, workspaceHref } from "../../lib/agent";
-import { clsx } from "../../lib/util";
 import type { PortfolioData } from "../../types.portfolio";
 
-const NAV = [
-  { to: "/projects", label: "项目" },
-  { to: "/about", label: "经历与技能" },
-  { to: "/edit", label: "编辑入口" },
-];
+const pages = [
+  ["/projects", "项目展厅"],
+  ["/practices", "工程实践"],
+  ["/about", "经历与技能"],
+  ["/edit", "编辑入口"],
+] as const;
 
-export function SiteHeader({
-  identity,
-  workspace,
-}: {
+export function SiteHeader({ identity, workspace }: {
   identity: PortfolioData["identity"];
   workspace?: PortfolioData["workspace"];
 }) {
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") { setOpen(false); toggle.current?.focus(); }
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
 
   return (
-    <header className="pf-header">
-      <div className="pf-container flex h-16 items-center justify-between gap-6">
-        <Link to="/" className="flex min-w-0 items-baseline gap-2.5 text-left">
-          <span className="pf-serif text-[17px] leading-none">{identity.name}</span>
-          <span className="hidden truncate text-[12px] text-[var(--pf-ink-soft)] sm:inline">
-            {identity.headlineEn}
-          </span>
-        </Link>
-
-        <nav className="flex items-center gap-5 text-[13px]" aria-label="页面导航">
-          <div className="hidden items-center gap-5 sm:flex">
-            {NAV.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={clsx(
-                  "pf-nav-link text-[var(--pf-ink-soft)]",
-                  location.pathname === item.to && "pf-nav-link--active",
-                )}
-                aria-current={location.pathname === item.to ? "page" : undefined}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </div>
-          <a href={agentHref()} className="pf-text-link pf-agent-entry">
-            问 Agent
-          </a>
-          <a href={workspaceHref()} className="pf-text-link">
-            {workspace?.label || "求职工作台"}
-          </a>
+    <header className="site-mast" ref={header}>
+      <div className="site-mast-inner">
+        <Link className="site-signature" to="/"><i aria-hidden="true" />{identity.name}</Link>
+        <button ref={toggle} className="site-menu-toggle" type="button" aria-expanded={open}
+          aria-controls="site-navigation" onClick={() => setOpen(!open)}>导航 <span aria-hidden="true">{open ? "−" : "+"}</span></button>
+        <nav id="site-navigation" className="site-menu" data-open={open} aria-label="页面导航" onClick={() => setOpen(false)}>
+          {pages.map(([to, label]) => <Link key={to} to={to}
+            aria-current={pathname === to || (to === "/projects" && pathname.startsWith("/project/")) ? "page" : undefined}>{label}</Link>)}
+          <a className="site-agent-link" href={agentHref()} aria-current={pathname === "/agent" ? "page" : undefined}>问 Agent <span aria-hidden="true">↗</span></a>
+          <a href={workspaceHref()}>{workspace?.label || "求职工作台"}</a>
         </nav>
       </div>
     </header>
   );
 }
-

@@ -22,3 +22,4 @@ Thumbs.db
 
 # 分支部署构建目录
 .pages-build/
+/web/site.tgz

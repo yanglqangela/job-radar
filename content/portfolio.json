@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-16",
+  "updatedAt": "2026-12-01",
   "identity": {
     "name": "杨李清",
     "nameEn": "Yang Liqing",
@@ -191,7 +191,8 @@
         "lq-agent",
         "求职智能体"
       ],
-      "cover": "assets/projects/lq-agent/cover.jpg"
+      "cover": "assets/projects/lq-agent/cover.jpg",
+      "category": "Agent 系统"
     },
     {
       "slug": "kb-agent",
@@ -257,7 +258,8 @@
         "kb-agent",
         "知识库问答 Agent"
       ],
-      "cover": "assets/projects/kb-agent/cover.jpg"
+      "cover": "assets/projects/kb-agent/cover.jpg",
+      "category": "Agent 系统"
     },
     {
       "slug": "job-radar",
@@ -328,7 +330,8 @@
         "求职雷达",
         "job-radar"
       ],
-      "cover": "assets/projects/job-radar/cover.jpg"
+      "cover": "assets/projects/job-radar/cover.jpg",
+      "category": "工程与算法"
     },
     {
       "slug": "dosh-global",
@@ -434,7 +437,8 @@
           "detail": "REST API（/api/v1）+ Bearer JWT，nginx 反向代理；前台、后台和接口分离部署。"
         }
       ],
-      "cover": "assets/projects/dosh-cover.jpg"
+      "cover": "assets/projects/dosh-cover.jpg",
+      "category": "业务系统"
     },
     {
       "slug": "cpi",
@@ -483,8 +487,260 @@
           "url": "http://cpi.do-sh.top/"
         }
       ],
-      "screenshots": [],
-      "cover": "assets/projects/cpi/cover.jpg"
+      "screenshots": [
+        {
+          "src": "assets/projects/cpi/workspace-demo.webp",
+          "alt": "算力换股项目工作台与三个演示调研项目",
+          "caption": "从线上站点发布的原版前端在本地渲染。项目卡片展示资料解析和 AI 调研进度；公司、项目及进度均为演示数据。"
+        },
+        {
+          "src": "assets/projects/cpi/login.webp",
+          "alt": "算力换股公司调研系统登录界面",
+          "caption": "使用线上站点发布的前端资源在本地渲染，展示 Research OS 登录入口。"
+        }
+      ],
+      "cover": "assets/projects/cpi/cover.jpg",
+      "category": "业务系统"
+    },
+    {
+      "slug": "zhixing-code",
+      "name": "知行学习平台",
+      "nameEn": "Zhixing Code",
+      "category": "教学与知识工具",
+      "pitch": "把学生编程练习、教师命题与评分复核放进同一个教学平台。",
+      "problem": "学生需要按题获得提示，教师还要控制考试期间的辅导范围，并能复核评分依据。",
+      "architecture": [
+        {
+          "title": "教学客户端",
+          "detail": "Vue Web 前端承接学生练习、教师组卷和管理配置，uni-app 小程序承接课堂作答与查分。"
+        },
+        {
+          "title": "课程与评分服务",
+          "detail": "FastAPI 管理班级、试题、作答与授权。PostgreSQL 存储业务记录，Redis 缓存教师总览。"
+        },
+        {
+          "title": "判题与模型调用",
+          "detail": "独立 Worker 处理任务，编程提交在隔离环境中运行。模型网关按单题授权与辅导档位处理助教请求。"
+        }
+      ],
+      "stack": [
+        "Vue 3",
+        "TypeScript",
+        "FastAPI",
+        "PostgreSQL",
+        "Redis"
+      ],
+      "links": [
+        {
+          "label": "GitHub 源码",
+          "url": "https://github.com/Chan-Developer/zhixing-code/tree/7f2b4394a6c0be271eade7d72fdf331cb063bdc1"
+        }
+      ],
+      "cover": "assets/projects/zhixing-code/cover.webp",
+      "screenshots": [
+        {
+          "src": "assets/projects/zhixing-code/student-assistant.webp",
+          "alt": "知行学生学习助手",
+          "caption": "仓库 README 收录的本地演示，学生在练习过程中使用学习助手。"
+        },
+        {
+          "src": "assets/projects/zhixing-code/teacher-agents.webp",
+          "alt": "教师端 Agent 矩阵配置",
+          "caption": "仓库 README 收录的教师端演示，按教学班配置辅导 Agent。"
+        }
+      ]
+    },
+    {
+      "slug": "dohx-main",
+      "name": "帝欧焕新 · 空间设计与施工协同",
+      "nameEn": "AI Space Designer",
+      "pitch": "让客户、设计师、经销商和施工团队围绕同一个卫浴焕新项目协作。",
+      "problem": "客户在小程序查看项目进度，经销商和运营人员在网页处理报价与项目管理。现场施工、材料确认和验收需要与这些记录衔接。",
+      "role": "",
+      "stack": [
+        "React",
+        "Vue 3",
+        "uni-app",
+        "Express",
+        "MySQL"
+      ],
+      "highlights": [
+        "客户首页展示设计服务和项目入口。",
+        "原型评审可以独立演示多角色的施工协作流程。"
+      ],
+      "metrics": [],
+      "links": [
+        {
+          "label": "GitHub 源码",
+          "url": "https://github.com/lv-xiaoke/dohx-main/tree/4a32b18c1cf2d5f882196c19ed0de471d4f7ef2d"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "assets/projects/dohx-main/start.webp",
+          "alt": "帝欧焕新小程序的服务首页",
+          "caption": "仓库收录的小程序评审原型，展示客户首次进入时的设计、选材和项目入口。"
+        },
+        {
+          "src": "assets/projects/dohx-main/timeline.webp",
+          "alt": "客户查看施工节点时间线",
+          "caption": "同一原型中的施工详情，从施工准备、拆除和水电改造一直排到竣工验收。"
+        }
+      ],
+      "cover": "assets/projects/dohx-main/bathroom.webp",
+      "architecture": [
+        {
+          "title": "按角色组织入口",
+          "detail": "小程序服务客户，React 网页分别承接经销商工作台和运营管理，Pad 应用覆盖现场使用场景。"
+        },
+        {
+          "title": "共享业务服务",
+          "detail": "各端通过 Express API 访问 MySQL 业务数据，权限按角色控制。施工时间线串起进场、施工和验收节点。"
+        }
+      ],
+      "category": "业务系统"
+    },
+    {
+      "slug": "crm-hermes-mvp",
+      "name": "CRM Hermes · 销售跟进助手",
+      "nameEn": "CRM Hermes MVP",
+      "pitch": "员工在企业微信发起销售跟进任务，由 Hermes 通过专用连接器访问 Twenty CRM。",
+      "problem": "销售对话需要落到客户、商机和拜访记录中。系统还要区分员工和管理员各自可以读取与修改的数据。",
+      "role": "",
+      "stack": [
+        "Hermes",
+        "Twenty",
+        "TypeScript",
+        "Fastify",
+        "PostgreSQL"
+      ],
+      "highlights": [
+        "员工侧使用企业微信，管理员使用单独的 CRM 管理入口。",
+        "仓库包含权限矩阵和负载验证用例。"
+      ],
+      "metrics": [],
+      "links": [
+        {
+          "label": "GitHub 源码",
+          "url": "https://github.com/liyingjun-L/CRM-Hermes-MVP/tree/b68c13fc834b1f70df82b148ecf0756c2c65d5fa"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "assets/projects/crm-hermes-mvp/twenty-local.webp",
+          "alt": "Twenty CRM 验证环境的欢迎页和公司列表",
+          "caption": "来自仓库的 Twenty CRM-only 本地 Docker 界面验证截图，展示管理员入口及示例公司列表。"
+        }
+      ],
+      "cover": "assets/projects/crm-hermes-mvp/twenty-local.webp",
+      "architecture": [
+        {
+          "title": "对话与业务记录分工",
+          "detail": "Hermes 承接对话，Twenty 保存 CRM 业务记录。CRM Connector 定义客户、商机和拜访等操作。"
+        },
+        {
+          "title": "身份与操作范围",
+          "detail": "管理服务关联企业微信员工身份及 CRM 角色，连接器据此执行访问检查，并记录操作审计和幂等信息。"
+        }
+      ],
+      "category": "Agent 系统"
+    },
+    {
+      "slug": "skillshub",
+      "name": "SkillsHub · 企业技能目录",
+      "nameEn": "SkillsHub",
+      "pitch": "在一个管理界面维护企业助手可用的技能、版本和租户授权。",
+      "problem": "团队需要知道哪些技能已经上架、各租户可以使用哪些版本，以及版本更新后如何激活或回滚。",
+      "role": "",
+      "stack": [
+        "Vue 3",
+        "Element Plus",
+        "Node.js",
+        "Vite"
+      ],
+      "highlights": [
+        "仓库包括管理端源码、平台设计和分阶段迁移资料。",
+        "版本展开面板将技能条目与可执行版本对应起来。"
+      ],
+      "metrics": [],
+      "links": [
+        {
+          "label": "GitHub 源码",
+          "url": "https://github.com/liyingjun-L/SkillsHub/tree/0494967da55a4cdf942580658b72c4e2a924f7ec"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "assets/projects/skillshub/offerings.webp",
+          "alt": "SkillsHub 管理端技能目录",
+          "caption": "本地运行仓库中的 Hermes Manager 前端；三个技能条目为演示数据。"
+        },
+        {
+          "src": "assets/projects/skillshub/versions.webp",
+          "alt": "SkillsHub 技能版本的展开视图",
+          "caption": "同一前端展开技能后的版本面板，版本号、执行模式和状态使用本地演示数据。"
+        }
+      ],
+      "cover": "assets/projects/skillshub/offerings.webp",
+      "architecture": [
+        {
+          "title": "技能与版本分层",
+          "detail": "技能目录保存名称、提供者、分类与可见范围，版本记录单独维护执行模式和生命周期。"
+        },
+        {
+          "title": "按租户分发技能",
+          "detail": "平台和租户管理员承担不同管理职责。前端提供上架、下架、授权、版本激活与回滚操作。"
+        }
+      ],
+      "category": "开发者工具"
+    },
+    {
+      "slug": "compute-asset-platform",
+      "name": "算力资产管理平台",
+      "nameEn": "Compute Asset Platform",
+      "category": "业务系统",
+      "pitch": "把服务器的采购、上架、使用、维修与租赁记录串成一份资产台账。",
+      "problem": "资产管理人员需要同时掌握设备配置、月度状态和可用算力，财务与业务岗位则需要不同范围的数据。",
+      "architecture": [
+        {
+          "title": "运营控制台",
+          "detail": "Vue 3、Element Plus 和 ECharts 展示资产总览、设备台账与月度使用情况，前端可切换本地演示和 API 模式。"
+        },
+        {
+          "title": "业务与访问控制",
+          "detail": "FastAPI 按资产、使用、财务和管理等模块提供接口，通过会话、角色与数据范围控制访问。"
+        },
+        {
+          "title": "数据与交付",
+          "detail": "SQLAlchemy 管理持久化，Alembic 维护迁移版本。部署脚本将预检、数据库更新、版本激活与回滚分开。"
+        }
+      ],
+      "stack": [
+        "Vue 3",
+        "Element Plus",
+        "ECharts",
+        "FastAPI",
+        "SQLAlchemy"
+      ],
+      "links": [
+        {
+          "label": "GitHub 源码",
+          "url": "https://github.com/yanglqangela/compute-asset-platform/tree/4347d40ba9ef05257d88e492d10ec15524f9d5c3"
+        }
+      ],
+      "cover": "assets/projects/compute-asset-platform/dashboard.webp",
+      "screenshots": [
+        {
+          "src": "assets/projects/compute-asset-platform/dashboard.webp",
+          "alt": "算力资产管理平台运营控制台",
+          "caption": "从仓库 Vue 前端的 Mock 模式实拍。地图、设备状态和可售池使用项目内置演示数据。"
+        },
+        {
+          "src": "assets/projects/compute-asset-platform/flow-board.webp",
+          "alt": "算力资产全生命周期业务看板",
+          "caption": "仓库自带的流程演示页，展示采购、到货、上架、立项与交付等岗位环节。"
+        }
+      ]
     }
   ],
   "skills": {
@@ -620,5 +876,70 @@
   "workspace": {
     "label": "求职工作台",
     "hint": "私密 · 需要密码"
-  }
+  },
+  "practices": [
+    {
+      "topic": "Agent Skills",
+      "title": "按需加载一项技能",
+      "scenario": "求职助手可以使用多项技能，每次对话只需要其中一部分指令。",
+      "steps": [
+        "把技能名称、描述和触发词放进索引。",
+        "由 apply_skill 读取当前用户已经启用的技能正文，再将执行指南交给 Agent。"
+      ],
+      "projectSlug": "lq-agent",
+      "links": []
+    },
+    {
+      "topic": "Agent Skills",
+      "title": "管理技能版本与租户授权",
+      "scenario": "同一项技能有多个版本，需要知道它面向谁、哪个版本可用。",
+      "steps": [
+        "在目录维护技能的提供者、分类与可见范围。",
+        "在版本记录中维护执行模式与状态，从管理端完成租户授权、版本激活或回滚。"
+      ],
+      "projectSlug": "skillshub",
+      "links": [
+        {
+          "label": "查看仓库",
+          "url": "https://github.com/liyingjun-L/SkillsHub/tree/0494967da55a4cdf942580658b72c4e2a924f7ec"
+        }
+      ]
+    },
+    {
+      "topic": "CI/CD",
+      "title": "作品集从校验到静态发布",
+      "scenario": "Python 生成公开数据，浏览器读取 JSON。提交内容、加密信封和前端构建需要分别检验。",
+      "steps": [
+        "CI 工作流包括跨语言解密测试、Python 单测、作品集数据一致性检查和前端构建。",
+        "部署配置先校验内容，再执行 Vite 构建，将 web/dist 作为 GitHub Pages 发布产物。"
+      ],
+      "projectSlug": "job-radar",
+      "links": [
+        {
+          "label": "CI 配置",
+          "url": "https://github.com/yanglqangela/job-radar/blob/main/.github/workflows/ci.yml"
+        },
+        {
+          "label": "发布配置",
+          "url": "https://github.com/yanglqangela/job-radar/blob/main/.github/workflows/deploy.yml"
+        }
+      ]
+    },
+    {
+      "topic": "交付与运维",
+      "title": "为资产平台拆分发布阶段",
+      "scenario": "应用代码、数据库迁移和运行中的服务需要按顺序切换。",
+      "steps": [
+        "先准备 release 目录并预检依赖与冒烟测试，再执行数据库更新。",
+        "用激活脚本切换服务版本，独立保留检查与恢复脚本。"
+      ],
+      "projectSlug": "compute-asset-platform",
+      "links": [
+        {
+          "label": "部署脚本目录",
+          "url": "https://github.com/yanglqangela/compute-asset-platform/tree/4347d40ba9ef05257d88e492d10ec15524f9d5c3/deploy"
+        }
+      ]
+    }
+  ]
 }

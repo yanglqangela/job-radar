@@ -13,6 +13,10 @@
   "slug": "my-new-project",
   "name": "项目中文名",
   "nameEn": "Project Name",
+  "category": "业务系统",
+  "architecture": [
+    { "title": "业务服务", "detail": "这个模块处理什么数据，与哪些模块协作。" }
+  ],
   "year": "2026",
   "pitch": "一句话说清楚这个项目解决什么问题。",
   "problem": "背景和约束，2–4 句。",
@@ -46,8 +50,12 @@
 - `slug` 只能是小写字母、数字和短横线，不能重复。
 - `links` 只放 http/https/mailto。
 - `screenshots[].src` 是相对 `web/public` 的路径，文件必须真实存在。支持 `.png/.jpg/.jpeg/.webp/.avif/.gif`。
-- 项目详情页会自动使用这些字段；首页目前使用项目示意图或封面图。
-- 想让首页卡片和详情页都有图，把图片放到 `web/public/assets/projects/<slug>/`，再把路径写进 `screenshots`。
+- 展厅按 `category` 自动生成筛选项。`cover` 是展台上的主图，`screenshots` 是详情里的界面图。图注注明是线上页面、仓库原型或本地演示。
+- 在 `/#/edit` 可以拖动排序、编辑架构模块和截图。保存到本机用于预览，发布时将导出的对应字段合入源文件。
+
+### 加一项 Skill 或工程实践
+
+`/#/practices` 从同一文件的 `practices` 数组读取内容。复制一条现有记录，填写主题 `topic`、标题 `title`、使用场景 `scenario` 和具体步骤 `steps`。`projectSlug` 指向相关项目，`links` 可指向对应的 Skill 文件、工作流或部署脚本。新增主题会自动出现在筛选栏里。
 
 ### 加一段经历
 

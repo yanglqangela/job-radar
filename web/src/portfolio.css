@@ -1915,6 +1915,10 @@
   grid-column: span 6;
 }
 
+.homex-project-card-wrap.is-solo {
+  grid-column: 1 / -1;
+}
+
 .homex-project-card {
   height: 100%;
   overflow: hidden;
@@ -2851,5 +2855,661 @@
   .homex-reveal {
     opacity: 1;
     transform: none;
+  }
+}
+
+/* ---------- Homepage emphasis pass ---------- */
+
+@media (min-width: 961px) {
+  .homex-hero-grid {
+    grid-template-columns: minmax(13rem, 0.42fr) minmax(0, 1.58fr);
+    gap: 0.5rem;
+    padding-block: 2.25rem 1rem;
+  }
+
+  .homex-hero-copy {
+    max-width: 24rem;
+    align-self: end;
+    padding-bottom: 3.5rem;
+  }
+
+  .homex-hero h1 {
+    max-width: 12ch;
+    margin-top: 1rem;
+    font-size: clamp(2.6rem, 4.4vw, 4.65rem);
+    letter-spacing: -0.035em;
+  }
+
+  .homex-hero-lede {
+    max-width: 24rem;
+    margin-top: 1.25rem;
+    font-size: 0.88rem;
+    line-height: 1.78;
+  }
+
+  .homex-actions {
+    margin-top: 1.35rem;
+  }
+
+  .homex-hero-footnote {
+    margin-top: 1.45rem;
+    font-size: 0.62rem;
+  }
+
+  .homex-hero-visual {
+    min-height: min(46rem, calc(100svh - 8rem));
+    margin-inline: -4rem -7rem;
+    animation: homex-visual-breathe 10s ease-in-out infinite;
+  }
+
+  .homex-hero-character {
+    inset: 0 -18% 0 -16%;
+    width: 134%;
+    height: 100%;
+    object-fit: cover;
+    object-position: left center;
+    animation: homex-character-float-large 8s ease-in-out infinite;
+  }
+
+  .homex-hero-card--top {
+    right: 8%;
+  }
+
+  .homex-hero-card--bottom {
+    left: 6%;
+  }
+}
+
+.homex-hero h1 {
+  text-wrap: balance;
+}
+
+.homex-hero-character {
+  will-change: transform;
+}
+
+.homex-visual-label {
+  animation: homex-label-pulse 4.5s ease-in-out infinite alternate;
+}
+
+.homex-visual-label--bottom {
+  animation-delay: -2.1s;
+}
+
+.homex-project-card-wrap:nth-child(2) .homex-project-card {
+  transition-delay: 40ms;
+}
+
+.homex-project-card-wrap:nth-child(3) .homex-project-card {
+  transition-delay: 80ms;
+}
+
+.homex-project-card-wrap:nth-child(4) .homex-project-card {
+  transition-delay: 120ms;
+}
+
+.homex-project-media::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(115deg, transparent 24%, rgba(255, 255, 255, 0.12) 45%, transparent 65%);
+  content: "";
+  opacity: 0;
+  transform: translateX(-100%);
+  transition: opacity 220ms ease, transform 720ms ease;
+  pointer-events: none;
+}
+
+.homex-project-card:hover .homex-project-media::before,
+.homex-project-card:focus-within .homex-project-media::before {
+  opacity: 1;
+  transform: translateX(100%);
+}
+
+@keyframes homex-character-float-large {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -0.75rem, 0) scale(1.018); }
+}
+
+@keyframes homex-visual-breathe {
+  0%, 100% { filter: saturate(0.96); }
+  50% { filter: saturate(1.08); }
+}
+
+@keyframes homex-label-pulse {
+  0% { opacity: 0.42; letter-spacing: 0.16em; }
+  100% { opacity: 0.9; letter-spacing: 0.24em; }
+}
+
+/* ---------- Editor project controls ---------- */
+
+.pf-editor-card--wide {
+  grid-column: 1 / -1;
+}
+
+.pf-editor-project-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.pf-editor-project {
+  padding: 1.25rem;
+  border: 1px solid rgba(205, 210, 255, 0.16);
+  border-radius: 1.25rem;
+  background: rgba(4, 6, 18, 0.34);
+}
+
+.pf-editor-project-head,
+.pf-editor-subhead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pf-editor-project-head h3,
+.pf-editor-subhead h4 {
+  margin-top: 0.35rem;
+  color: #ffffff;
+  font-family: theme("fontFamily.display");
+  font-size: 1.2rem;
+}
+
+.pf-editor-subhead h4 {
+  font-size: 1rem;
+}
+
+.pf-editor-project-index {
+  color: #b8b1ff;
+  font-size: 0.62rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.pf-editor-project-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 0.9rem;
+}
+
+.pf-editor-inline-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 0.65fr) minmax(0, 1.35fr);
+  gap: 0.75rem;
+}
+
+.pf-editor-textarea--short {
+  min-height: 5.4rem;
+}
+
+.pf-editor-textarea--tiny {
+  min-height: 5.4rem;
+}
+
+.pf-editor-remove {
+  border: 0;
+  background: transparent;
+  padding: 0.35rem 0;
+  color: #ff9d9d;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.76rem;
+}
+
+.pf-editor-remove:hover {
+  color: #ffffff;
+}
+
+.pf-editor-image-row {
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.36fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1.25rem;
+  border-top: 1px solid rgba(205, 210, 255, 0.13);
+  padding-top: 1.25rem;
+}
+
+.pf-editor-image-preview,
+.pf-editor-screenshot-preview {
+  display: grid;
+  min-height: 8rem;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(205, 210, 255, 0.16);
+  border-radius: 0.9rem;
+  background: rgba(4, 6, 18, 0.5);
+  color: var(--pf-ink-soft);
+  font-size: 0.74rem;
+}
+
+.pf-editor-image-preview img,
+.pf-editor-screenshot-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 8rem;
+  object-fit: cover;
+}
+
+.pf-editor-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+  color: #d8d5ff;
+  cursor: pointer;
+  font-size: 0.76rem;
+}
+
+.pf-editor-file input {
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  clip: rect(0 0 0 0);
+}
+
+.pf-editor-screenshots {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1.25rem;
+  border-top: 1px solid rgba(205, 210, 255, 0.13);
+  padding-top: 1.25rem;
+}
+
+.pf-editor-screenshot {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: start;
+  padding: 0.8rem;
+  border: 1px solid rgba(205, 210, 255, 0.12);
+  border-radius: 0.9rem;
+  background: rgba(4, 6, 18, 0.26);
+}
+
+.pf-editor-screenshot-preview {
+  min-height: 6rem;
+}
+
+.pf-editor-screenshot-preview img {
+  min-height: 6rem;
+}
+
+.pf-editor-screenshot-fields {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.pf-editor-screenshot-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pf-editor-button--small {
+  min-height: 2.2rem;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 960px) {
+  .homex-hero-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .homex-hero-visual {
+    order: -1;
+    min-height: 35rem;
+    width: min(100%, 52rem);
+    margin: -1rem auto 0;
+  }
+
+  .homex-hero-copy {
+    max-width: 38rem;
+    margin-inline: auto;
+    padding-bottom: 1.25rem;
+  }
+
+  .homex-hero-character {
+    inset: 0 -10% 0 -10%;
+    width: 120%;
+    object-fit: cover;
+    object-position: left center;
+  }
+
+  .pf-editor-card--wide {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .homex-hero-visual {
+    min-height: 25rem;
+    width: calc(100% + 1.5rem);
+    margin-left: -0.75rem;
+  }
+
+  .homex-hero-character {
+    inset: 0 -12% 0 -16%;
+    width: 128%;
+  }
+
+  .homex-hero-copy {
+    padding-inline: 0.15rem;
+  }
+
+  .homex-hero h1 {
+    max-width: 13ch;
+    font-size: clamp(2.45rem, 11vw, 4rem);
+  }
+
+  .pf-editor-project-grid,
+  .pf-editor-inline-fields,
+  .pf-editor-image-row,
+  .pf-editor-screenshot {
+    grid-template-columns: 1fr;
+  }
+
+  .pf-editor-image-preview {
+    max-width: 18rem;
+  }
+}
+
+/* The desktop hero is a full-bleed character scene. The copy sits in the dark
+   negative space of the artwork so the person stays the first visual anchor. */
+@media (min-width: 961px) {
+  .homex-hero-grid {
+    display: block;
+    min-height: calc(min(54rem, 100svh) - 4.75rem);
+    padding: 0;
+  }
+
+  .homex-hero-visual {
+    position: absolute;
+    inset: 4.75rem 0 0;
+    z-index: 1;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .homex-hero-character {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: left center;
+  }
+
+  .homex-hero-copy {
+    position: relative;
+    z-index: 5;
+    width: min(33%, 31rem);
+    max-width: 31rem;
+    margin-left: 31%;
+    padding-top: clamp(7.5rem, 16vh, 11rem);
+    padding-bottom: 0;
+  }
+
+  .homex-hero h1 {
+    max-width: 11ch;
+    font-size: clamp(2.7rem, 4.25vw, 4.5rem);
+  }
+
+  .homex-hero-lede {
+    max-width: 28rem;
+    font-size: 0.9rem;
+  }
+
+  .homex-hero-metrics {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 7;
+  }
+
+  .homex-hero-card--top {
+    top: 15%;
+    right: 7%;
+  }
+
+  .homex-hero-card--bottom {
+    bottom: 16%;
+    left: auto;
+    right: 28%;
+  }
+}
+
+.homex-hero-stage {
+  position: absolute;
+  inset: 4.75rem 0 0;
+  z-index: 0;
+  background-position: center;
+  background-size: cover;
+  opacity: 0.48;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.homex-hero-stage::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(7, 10, 23, 0.2), rgba(7, 10, 23, 0.54) 56%, rgba(7, 10, 23, 0.18));
+  content: "";
+}
+
+@media (max-width: 960px) {
+  .homex-hero-stage {
+    inset: 4.2rem 0 0;
+    opacity: 0.28;
+  }
+}
+
+/* ---------- Layout refinement pass ----------
+   Keep the artwork as the visual anchor while giving the headline its own
+   reading column. The previous full-bleed desktop treatment pushed the copy
+   into the character artwork and left the project grid uneven. */
+
+@media (min-width: 961px) {
+  .homex-hero {
+    min-height: min(60rem, 100svh);
+  }
+
+  .homex-hero-grid {
+    display: grid;
+    min-height: calc(min(60rem, 100svh) - 10.25rem);
+    grid-template-columns: minmax(20rem, 0.78fr) minmax(0, 1.22fr);
+    align-items: center;
+    gap: clamp(2rem, 4vw, 4.5rem);
+    padding-block: 3rem 2rem;
+  }
+
+  .homex-hero-copy {
+    width: auto;
+    max-width: 31rem;
+    margin: 0;
+    align-self: center;
+    padding: 0 0 1rem;
+  }
+
+  .homex-hero h1 {
+    max-width: 12ch;
+    margin-top: 1.15rem;
+    font-size: clamp(3.15rem, 4.7vw, 5.15rem);
+    letter-spacing: -0.04em;
+    line-height: 1.04;
+  }
+
+  .homex-hero-lede {
+    max-width: 31rem;
+    margin-top: 1.45rem;
+    font-size: 0.93rem;
+    line-height: 1.9;
+  }
+
+  .homex-hero-visual {
+    position: relative;
+    inset: auto;
+    min-height: min(42rem, calc(100svh - 10rem));
+    width: 100%;
+    margin: 0;
+    overflow: visible;
+    animation: none;
+  }
+
+  .homex-hero-character {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    animation: homex-character-float 8s ease-in-out infinite;
+  }
+
+  .homex-hero-card--top {
+    top: 13%;
+    right: 1%;
+  }
+
+  .homex-hero-card--bottom {
+    right: 22%;
+    bottom: 12%;
+    left: auto;
+  }
+
+  .homex-hero-metrics {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    padding-bottom: 1.65rem;
+  }
+
+  .homex-hero-stage {
+    opacity: 0.3;
+  }
+
+  .homex-project-backdrop {
+    height: 30rem;
+    opacity: 0.52;
+  }
+}
+
+@media (max-width: 960px) {
+  .homex-hero-grid {
+    padding-block: 2.75rem 0.75rem;
+  }
+
+  .homex-hero-visual {
+    min-height: 29rem;
+    width: min(100%, 42rem);
+    margin: 0 auto;
+  }
+
+  .homex-hero-character {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+  }
+
+  .homex-hero-copy {
+    max-width: 40rem;
+    padding-bottom: 1rem;
+  }
+
+  .homex-hero h1 {
+    max-width: 13ch;
+  }
+
+  .homex-hero-metrics {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    left: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .homex-container {
+    width: min(100% - 1.5rem, 78rem);
+  }
+
+  .homex-header-inner {
+    min-height: 4.35rem;
+  }
+
+  .homex-nav {
+    gap: 0.75rem;
+    overflow-x: auto;
+    padding-block: 0.25rem;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .homex-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .homex-nav a:nth-child(1) {
+    display: inline;
+  }
+
+  .homex-hero {
+    padding-top: 4.35rem;
+  }
+
+  .homex-hero-grid {
+    gap: 0.25rem;
+    padding-block: 1.8rem 0.5rem;
+  }
+
+  .homex-hero-visual {
+    min-height: 22rem;
+    width: calc(100% + 1rem);
+    margin-left: -0.5rem;
+  }
+
+  .homex-hero-card {
+    width: 9.25rem;
+    padding: 0.65rem 0.7rem;
+  }
+
+  .homex-hero-card--top {
+    top: 7%;
+    right: 0;
+  }
+
+  .homex-hero-card--bottom {
+    right: auto;
+    bottom: 3%;
+    left: 0;
+  }
+
+  .homex-hero-copy {
+    padding-inline: 0.15rem;
+  }
+
+  .homex-hero h1 {
+    max-width: 12ch;
+    font-size: clamp(2.5rem, 11.5vw, 4rem);
+    line-height: 1.06;
+  }
+
+  .homex-hero-lede {
+    font-size: 0.88rem;
+    line-height: 1.85;
+  }
+
+  .homex-project-backdrop {
+    height: 23rem;
+    opacity: 0.38;
   }
 }

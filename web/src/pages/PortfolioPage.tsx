@@ -51,10 +51,5 @@ export function PortfolioPage() {
     );
   }
 
-  return (
-    <div className="pf min-h-[100dvh] overflow-x-clip">
-      <NarrativeHome data={data} />
-      <div className="pf-grain" aria-hidden="true" />
-    </div>
-  );
+  return <NarrativeHome data={data} />;
 }

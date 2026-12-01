@@ -28,9 +28,7 @@ export function ContactFooter({ data }: { data: PortfolioData }) {
   return (
     <SectionShell
       id="contact"
-      index="04"
       title="有合适的岗位，直接聊。"
-      titleEn="Contact"
       tone="ink"
     >
       <p className="pf-contact-body">

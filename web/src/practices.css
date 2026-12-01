@@ -1,0 +1,33 @@
+.practice-page { min-height: 100svh; padding-bottom: clamp(50px,6vw,90px); background: #0b121b; color: #e7edee; font-family: Inter,"Microsoft YaHei",sans-serif; }
+.practice-hero { position: relative; display: grid; align-items: center; isolation: isolate; overflow: hidden; min-height: clamp(295px,28vw,430px); border-bottom: 1px solid #94b1be35; background: #0c151e; }
+.practice-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 73% center; z-index: -2; }
+.practice-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg,#0a121bed 0%,#0b131ac9 27%,#0b141b30 56%, transparent 78%); }
+.practice-hero-copy, .practice-catalog { width: min(1160px,calc(100% - clamp(34px,10vw,150px))); margin-inline: auto; }
+.practice-hero h1 { max-width: 12em; font: 550 clamp(37px,4.6vw,72px)/1.14 "Noto Serif SC Site","Songti SC",serif; color: #f1f0e7; }
+.practice-hero h1 span { display: block; margin-bottom: .1em; font: italic 400 1.25em/1 Georgia,serif; color: #c8dccf; }
+.practice-lead { margin-top: 18px; max-width: 26em; font-size: 14px; line-height: 1.8; color: #c1cbd0; }
+.practice-tabs { display: flex; flex-wrap: wrap; align-items: stretch; gap: 4px clamp(11px,2.8vw,36px); margin-bottom: 24px; padding-block: 4px 0; border-bottom: 1px solid #8ea9b13c; }
+.practice-tabs button { padding: 18px 3px 15px; border-bottom: 2px solid transparent; font-size: 13px; color: #afbec5; transition: border-color .2s,color .2s; }
+.practice-tabs button[aria-pressed=true], .practice-tabs button:hover { border-color: #abcdbd; color: #ecf7f0; }
+.practice-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(13px,2vw,24px); }
+.practice-grid article { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(22px,2.3vw,34px); border: 1px solid #8da5b33c; border-radius: 6px; background: linear-gradient(125deg,#192733,#101c27 78%); }
+.practice-grid small { font-size: 11px; font-weight: 600; letter-spacing: .09em; color: #c0decf; display: inline-flex; align-items: center; gap: 9px; }
+.practice-grid small::before { content: ""; width: 19px; height: 1px; background: #b4c9a4; }
+.practice-grid h2 { margin: 10px 0 8px; font: 550 clamp(21px,2vw,28px)/1.4 "Noto Serif SC Site",serif; color: #edf4f2; }
+.practice-grid p,.practice-grid li { color: #bfcbd2; font-size: 14px; line-height: 1.85; }
+.practice-grid ul { display: grid; gap: 4px; margin: 14px 0 25px; padding-left: 18px; list-style: disc; }
+.practice-grid li::marker { color: #84a99c; font-size: .7em; }
+.practice-grid footer { display: flex; width: 100%; align-items: center; flex-wrap: wrap; gap: 8px 18px; margin-top: auto; padding-top: 15px; border-top: 1px solid #819cab36; }
+.practice-grid footer a { position: relative; display: inline-flex; align-items: center; gap: 7px; padding-block: 4px; min-height: 34px; color: #c3e4d6; font-size: 12px; }
+.practice-grid footer a:hover { color: #f2fff6; text-decoration: underline; text-underline-offset: 5px; }
+.practice-project img { width: 38px; height: 28px; object-fit: cover; border: 1px solid #7697a061; border-radius: 2px; }
+.practice-catalog > p { margin-top: 24px; color: #c3cdd4; }
+@media(max-width:700px) {
+  .practice-grid { grid-template-columns: minmax(0,1fr); }
+  .practice-lead { width: 69%; font-size: 13px; }
+  .practice-hero > img { object-position: 67% center; }
+  .practice-hero::before { background: linear-gradient(90deg,#0b141bec,#0b141b9c 53%,transparent); }
+  .practice-tabs { gap: 0 12px; margin-bottom: 16px; }
+  .practice-tabs button { padding: 13px 1px; }
+}
+@media(prefers-reduced-motion:reduce) { .practice-tabs button { transition: none; } }
