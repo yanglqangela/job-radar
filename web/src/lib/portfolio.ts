@@ -11,6 +11,7 @@ export type PortfolioDraft = {
   workspace?: Partial<NonNullable<PortfolioData["workspace"]>>;
   projects?: PortfolioProject[];
   projectBaseSlugs?: string[];
+  editedEngineering?: string[];
 };
 
 export function loadPortfolioDraft(): PortfolioDraft | null {
@@ -40,8 +41,11 @@ export function applyDraft(data: PortfolioData, draft: PortfolioDraft | null): P
       /^assets\/projects\/dohx-main\/(start|timeline)\.webp$/.test(shot.src));
     const screenshots = outdated || (!draft.projectBaseSlugs && project.slug === "cpi" && !project.screenshots?.length)
       ? base?.screenshots : project.screenshots;
-    // The editor does not edit links. An older draft may still contain private repository URLs.
-    return { ...base, ...project, engineering: base?.engineering, links: base?.links ?? [], screenshots: screenshots ?? [] };
+    // Keep published notes for older drafts and projects whose notes were never edited.
+    const engineering = !base || draft.editedEngineering?.includes(project.slug)
+      ? project.engineering : base.engineering;
+    // Links always come from public data. Old drafts may still contain private repository URLs.
+    return { ...base, ...project, engineering, links: base?.links ?? [], screenshots: screenshots ?? [] };
   });
   return {
     ...data,

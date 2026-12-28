@@ -130,6 +130,36 @@ body:has(.gallery-directory[open]) { overflow: hidden; }
 .gallery-mount { position: relative; width: min(100%, calc(var(--art-height) * var(--art-ratio))); transform-origin: 50% 72%; }
 .gallery-art { --lens-radius: clamp(55px, 4.7vw, 82px); --lens-x: 50%; --lens-y: 50%; position: relative; aspect-ratio: var(--art-ratio); }
 .gallery-original, .gallery-magnification img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.work-card-object[data-kind="object"] .gallery-mount {
+  aspect-ratio: 1.25;
+  isolation: isolate;
+}
+.work-card-object[data-kind="object"] .gallery-mount::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -16% -3% 7%;
+  background: radial-gradient(ellipse at 53% 79%, #f2c58647, #719ede21 45%, transparent 69%);
+  pointer-events: none;
+}
+.gallery-turntable { position: absolute; width: 101%; left: -.5%; bottom: -2%; pointer-events: none; }
+.gallery-turntable + .gallery-art { width: 79%; margin-inline: auto; top: 7%; }
+.gallery-turntable + .gallery-art::before {
+  content: "";
+  position: absolute;
+  inset: auto 2% 1%;
+  height: 14%;
+  background: radial-gradient(ellipse, #080911eb 23%, #070c17a6 49%, transparent 70%);
+  filter: blur(3px);
+  pointer-events: none;
+}
+.gallery-original { position: relative; }
+@media (hover:none) and (prefers-reduced-motion:no-preference) {
+  .gallery-mount {
+    transform: translate3d(0, calc(max(var(--offset), var(--offset) * -1) * 14px), 0)
+      rotateY(calc(var(--offset) * 14deg));
+  }
+}
 .work-card-object[data-kind=print] { align-items: end; }
 .work-card-object[data-kind=print] .gallery-mount { --rest-y: -3deg; width: min(94%, calc(var(--art-height) * .85 * var(--art-ratio))); }
 .work-card-object[data-kind=print] .gallery-art {

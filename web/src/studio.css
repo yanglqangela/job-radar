@@ -44,7 +44,7 @@
 .profile-action span { transition: transform .22s; }
 .profile-action:hover span { transform: translate(2px,-2px); }
 .profile-portrait { position: absolute; bottom: 0; right: 6%; height: 96%; aspect-ratio: 720 / 1024; overflow: hidden; filter: drop-shadow(0 0 24px #8cd3d125); }
-.profile-portrait img { width: 213.3333%; height: 100%; max-width: none; object-fit: fill; }
+.profile-portrait img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
 .profile-studio .profile-section { background: #0b141d; border-bottom: 1px solid var(--pf-rule); scroll-margin-top: 70px; }
 .profile-section-inner { padding: clamp(44px,6vw,86px) 0; display: grid; grid-template-columns: minmax(160px,.65fr) minmax(0,2fr); gap: clamp(25px,5vw,84px); align-items: start; }
 .profile-section-inner > h2 { position: sticky; top: 92px; color: #e4efec; font: 530 clamp(25px,2.5vw,37px)/1.4 "Noto Serif SC Site",serif; }

@@ -1,88 +1,71 @@
-.museum-entrance {
-  --portal-lamp: #e8ce9e;
+.portal-stage {
   position: relative;
-  isolation: isolate;
-  display: block;
-  width: min(100%, 52rem);
+  width: min(100%, 74svh);
   margin-inline: auto;
-  color: #f5f1e8;
-  text-decoration: none;
+  color: var(--journey-white);
+  text-align: center;
+  filter: drop-shadow(0 12px 16px #01071580);
+}
+.museum-entrance {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  margin: auto;
+  gap: clamp(10px, 2svh, 20px);
+  touch-action: pan-y pinch-zoom;
   -webkit-tap-highlight-color: transparent;
 }
-
-.museum-entrance:focus-visible { outline: 2px solid var(--portal-lamp); outline-offset: 5px; }
-.museum-entrance-halo {
-  position: absolute;
-  z-index: -1;
-  inset: 0 -5% 8%;
-  background: radial-gradient(ellipse at 52% 68%, #aa82575c, #31525a48 39%, transparent 72%);
-  pointer-events: none;
+.portal-showpiece { position: relative; width: 82%; aspect-ratio: 1.35; isolation: isolate; }
+.portal-beam {
+  position: absolute; inset: -26% -10% 0;
+  background: radial-gradient(ellipse at 50% 57%,#75bce767, transparent 62%),
+    conic-gradient(from 159deg at 50% 0%, transparent, #b3e4ff3b 17deg, #ffe0a730 29deg, transparent 44deg);
+  mask-image: linear-gradient(transparent,black 55%,transparent 94%);
 }
-.museum-entrance-model {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1.8;
-  transform-origin: 50% 77%;
-  transition: transform .55s ease;
+.exhibit-base { position: absolute; inset: auto 0 0; width: 100%; pointer-events: none; }
+.portal-showpiece::after {
+  content: ""; position: absolute; inset: auto 17% 15%; height: 19%;
+  background: radial-gradient(ellipse, #070e1be6 21%, #04081094 53%, transparent 70%);
+  filter: blur(3px);
 }
-.museum-entrance-building {
-  position: absolute;
-  z-index: 2;
-  inset: 0 2% 3%;
-  overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, #000 14%, #000 91%, transparent),
-    linear-gradient(to bottom, transparent, #000 13%, #000 82%, transparent),
-    radial-gradient(ellipse 74% 74% at 52% 48%, #000 79%, transparent);
-  mask-composite: intersect;
+.portal-exhibit { position: absolute; z-index: 1; inset: 3% 13% 15%; display: grid; place-items: end center; }
+.portal-exhibit img { height: 100%; width: 100%; object-fit: contain; object-position: bottom; }
+.portal-exhibit[data-object="false"] {
+  background: #132231; border: 3px solid #b9b7afa3; border-radius: 6px;
+  inset: 11% 16% 24%; place-items: center; overflow: hidden;
 }
-/* All projection windows use coordinates in the source pavilion artwork. */
-.museum-entrance-set { position: absolute; width: 118%; left: -18%; top: -33.57%; aspect-ratio: 1.5; }
-.museum-entrance-architecture { display: block; width: 100%; height: 100%; }
-.museum-entrance-case {
-  position: absolute;
-  overflow: hidden;
-  border: 1px solid #defff080;
-  border-radius: 6% 6% 3% 3%;
-  background: radial-gradient(ellipse at 52% 92%, #768280, #344d55 45%, #152735);
-  box-shadow: 0 0 12px #ceffff22;
+.portal-exhibit[data-object="false"] img { object-position: center; }
+.portal-label { display: flex; align-items: center; gap: 12px; max-width: 100%; text-shadow: 0 1px 4px #020712, 0 0 14px #081421; }
+.portal-label span { font: 12px ui-monospace, monospace; color: var(--journey-gold); white-space: nowrap; }
+.portal-label strong { font: 550 clamp(19px,2.1vw,29px)/1.35 "Noto Serif SC Site",serif; overflow-wrap: anywhere; }
+.portal-invite {
+  display: inline-flex; align-items: center; gap: 18px; background: #efd6ad; color: #161f2e;
+  min-height: 46px; padding: 0 18px; border-radius: 6px; font-size: 15px; font-weight: 650;
 }
-.museum-entrance-case[data-place="0"] { left: 57.85%; top: 45.95%; width: 11.87%; height: 19.9%; }
-.museum-entrance-case[data-place="1"] { left: 42.06%; top: 51.85%; width: 10.76%; height: 17.4%; }
-.museum-entrance-case[data-place="2"] { left: 74.96%; top: 51.85%; width: 10.72%; height: 17.4%; }
-.museum-entrance-case img { width: 100%; height: 100%; object-fit: cover; }
-.museum-entrance-case img[data-object="true"] { object-fit: contain; }
-.museum-entrance-case::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, #dbfff633, transparent 42%, #d8fff212 57%, #07141b33);
-  content: "";
+.portal-stage button {
+  position: absolute; display: grid; place-items: center; z-index: 2; width: 46px; height: 46px;
+  top: 35%; transform: translateY(-50%); border: 1px solid #e4d8ba8a; border-radius: 50%;
+  color: #fff2dc; background: #091423ca;
 }
-.museum-entrance-plaque {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
-  column-gap: .9rem;
-  width: max-content;
-  max-width: 100%;
-  margin: -4% auto 0;
-  padding: .65rem 1.3rem;
-  border: 1px solid #d6d3bf6e;
-  border-radius: 12px;
-  background: linear-gradient(115deg, #193137ed, #0d1d28ef);
-  box-shadow: 0 8px 38px #01091064, inset 0 1px 0 #f6e6c616;
+.portal-prev { left: 0; }
+.portal-next { right: 0; }
+.portal-stage button:active { background: #876b40; }
+@media (prefers-reduced-motion: no-preference) {
+  .portal-exhibit { animation: portal-arrival .4s cubic-bezier(.2,.72,.3,1) both; }
+  @keyframes portal-arrival { from { opacity: 0; transform: translateY(-12px) scale(.93); } }
+  .portal-showpiece { transition: transform .35s; }
+  .museum-entrance:is(:hover,:focus-visible) .portal-showpiece { transform: translateY(-4px) scale(1.025); }
 }
-.museum-entrance-plaque > span { font: 550 clamp(18px, 2.1vw, 28px)/1.45 "Noto Serif SC Site","Songti SC",serif; letter-spacing: .04em; }
-.museum-entrance-plaque small { grid-column: 1; color: #b9ded7; font-size: .8125rem; }
-.museum-entrance-plaque i { grid-column: 2; grid-row: 1 / 3; color: var(--portal-lamp); font-size: 1.65rem; font-style: normal; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .museum-entrance-plaque { transition: border-color .3s; }
-  .museum-entrance-plaque i { transition: transform .3s; }
-  .museum-entrance:hover .museum-entrance-plaque { border-color: var(--portal-lamp); }
-  .museum-entrance:hover .museum-entrance-plaque i { transform: translate(3px, -3px); }
-  .museum-entrance:hover .museum-entrance-model,
-  .museum-entrance:focus-visible .museum-entrance-model { transform: perspective(900px) translateZ(34px); }
+@media (max-width: 660px), (max-width: 900px) and (orientation: portrait) {
+  .portal-stage { width: min(100%, 51svh); }
+  .portal-showpiece { width: 85%; }
+  .portal-label { max-width: 86%; }
 }
-@media (max-width: 600px), (max-height: 530px) {
-  .museum-entrance-plaque { margin-top: -.2rem; padding: .4rem 1rem; }
+@media (max-height: 530px) and (orientation: landscape) {
+  .portal-stage { width: min(90%, 70svh); }
+  .portal-showpiece { width: 72%; }
+  .portal-stage button { top: 30%; }
+  .portal-label strong { font-size: 16px; }
+  .museum-entrance { gap: 4px; }
+  .portal-invite { font-size: 13px; min-height: 40px; }
 }

@@ -10,6 +10,7 @@ import { hasProjectDiagram, ProjectDiagram } from "../components/portfolio/Proje
 import { ProjectGallery } from "../components/portfolio/ProjectGallery";
 import { ScrollProgress } from "../components/portfolio/ScrollProgress";
 import { SiteHeader } from "../components/portfolio/SiteHeader";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { assetUrl, loadPortfolio } from "../lib/portfolio";
 import { exhibitTitle, studyFor } from "../lib/exhibits";
@@ -119,13 +120,7 @@ function ProjectLink({ project, category, direction }: {
 
 function ProjectStack({ stack }: { stack: string[] }) {
   const [expanded, setExpanded] = useState(false);
-  const [small, setSmall] = useState(() => matchMedia("(max-width: 480px)").matches);
-  useEffect(() => {
-    const query = matchMedia("(max-width: 480px)");
-    const update = () => setSmall(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
+  const small = useMediaQuery("(max-width: 480px), (max-height: 500px) and (max-width: 980px)");
   const preview = small ? 3 : 4;
   return (
     <div className="case-stack">
@@ -188,7 +183,30 @@ export function ProjectPage() {
   return <ProjectDetail />;
 }
 
+function CaseCredit({ project }: { project: PortfolioProject }) {
+  const { role, usage, contribution } = project;
+  const text = role || usage;
+  if (!text) return null;
+  const summary = role ? contribution : usage?.split("。")[0];
+  const Icon = role ? UserRound : ListChecks;
+  const label = role ? "我的职责" : "实际使用";
+  if (!summary || text === summary) {
+    return <div className="case-role">
+      <strong><Icon size={15} aria-hidden="true" />{label}</strong><p>{text}</p>
+    </div>;
+  }
+  return <details className="case-credit">
+    <summary>
+      <strong><Icon size={16} aria-hidden="true" />{label}</strong>
+      <span>{summary}</span><ChevronDown size={17} aria-hidden="true" />
+    </summary>
+    <p>{text}</p>
+  </details>;
+}
+
 function ProjectDetail() {
+  const compact = useMediaQuery("(max-width: 640px)");
+  const landscape = useMediaQuery("(max-height: 500px) and (max-width: 980px)");
   const { slug } = useParams();
   const [params] = useSearchParams();
   const [data, setData] = useState<PortfolioData | null>(null);
@@ -254,6 +272,7 @@ function ProjectDetail() {
   };
   const navigation = chapters.filter(chapter => available[chapter.id]);
   const chapter = navigation.find(item => item.id === (section && (chapterFor[section] ?? section))) ?? navigation[0];
+  const following = chapter && navigation[navigation.indexOf(chapter) + 1];
   const prev = projects[(index - 1 + projects.length) % projects.length];
   const next = projects[(index + 1) % projects.length];
   const recommended = catalogue.find(item => item.slug === project.related);
@@ -262,6 +281,11 @@ function ProjectDetail() {
   const art = study || project.cover;
   const phones = project.slug === "dohx-main" && screenshots.length >= 2;
   const preview = !phones && screenshots.length > 0 && project.slug !== "crm-hermes-mvp";
+  const miniature = compact && study && <span className="case-model" aria-hidden="true">
+    <img className="case-model-base" src={assetUrl("assets/gallery/turntable.webp")} alt="" />
+    <img className="case-model-object" src={assetUrl(studyFor(project, true) || study)} alt="" fetchpriority="high" />
+    {screenshots.length > 0 && <span><GalleryHorizontal size={13} />{screenshots.length}</span>}
+  </span>;
   const directory = params.get("view") === "directory";
   function chapterSearch(id: string) {
     const query = new URLSearchParams({ section: id });
@@ -309,7 +333,11 @@ function ProjectDetail() {
               <h1 ref={heading} tabIndex={-1} aria-label={project.name}>{title}
                 {subtitle && <span lang={project.nameEn === subtitle ? "en" : "zh"}>{subtitle}</span>}
               </h1>
-              {phones ? <Link to={{ search: chapterSearch("gallery") }} className="case-phones"
+              {miniature ? screenshots.length > 0
+                ? <Link className="case-model-link" to={{ search: chapterSearch("gallery") }}
+                    aria-label={`查看${title}的 ${screenshots.length} 张项目截图`}>{miniature}</Link>
+                : miniature
+              : phones ? <Link to={{ search: chapterSearch("gallery") }} className="case-phones"
                 aria-label="查看帝欧焕新顾客端界面">
                 {screenshots.slice(0, 2).map(shot => <span className="case-device" key={shot.src}>
                   <img src={assetUrl(shot.src)} alt="" fetchpriority="high" decoding="async"
@@ -323,7 +351,7 @@ function ProjectDetail() {
                 <img src={assetUrl(art)} alt="" fetchpriority="high" />
               </div>}
               <p className="case-pitch">{project.pitch}</p>
-              {project.role ? <div className="case-role">
+              {compact || landscape ? <CaseCredit project={project} /> : project.role ? <div className="case-role">
                 <strong><UserRound size={15} aria-hidden="true" />我的职责</strong><p>{project.role}</p>
               </div> : usage}
               {!!project.stack.length && <ProjectStack stack={project.stack} />}
@@ -414,6 +442,11 @@ function ProjectDetail() {
 
               {chapter.id === "gallery" && <ProjectGallery name={project.name} shots={screenshots} portrait={phones} />}
             </section>
+            {following && <div className="case-continue case-width">
+              <Link to={{ search: chapterSearch(following.id) }} preventScrollReset>
+                <span>下一章</span>{following.title}<ArrowRight size={18} aria-hidden="true" />
+              </Link>
+            </div>}
           </div>
         </>}
         <div className="case-width case-recommendation">

@@ -40,6 +40,8 @@ function ProjectCard({ project, active, index, category }: {
       <div className="work-card-object" data-kind={kind} style={{ "--art-ratio": isObject ? 1.25 : ratio } as CSSProperties}>
         <div className="work-shadow" aria-hidden="true" />
         <div className="gallery-mount">
+          {isObject && <img src={assetUrl("assets/gallery/turntable.webp")} alt=""
+            className="gallery-turntable" width={1480} height={440} draggable={false} decoding="async" />}
           <div className="gallery-art" data-loupe={active && image ? "" : undefined}>
             {image ? <>
               <img className="gallery-original" src={assetUrl(image)} alt="" draggable={false}

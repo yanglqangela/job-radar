@@ -128,3 +128,59 @@
   .studio-editor .editor-project-fields { padding-inline: .4rem; }
   .studio-editor .pf-editor-screenshot { padding: .48rem; }
 }
+/* Authoring and preview share the text entered by the owner. */
+.studio-editor .writing-review, .studio-editor .pitch-composer, .studio-editor .technical-note {
+  border-block: 1px solid var(--editor-line);
+  padding-block: .15rem;
+  color: #c5e9dd;
+  scroll-margin-block: 6rem;
+}
+.studio-editor .writing-review { margin: .7rem 0 1rem; }
+.studio-editor .pitch-composer { border-top: 0; }
+.studio-editor .writing-review button, .studio-editor :is(.pitch-composer,.technical-note) summary,
+.studio-editor .writing-actions {
+  display: flex; align-items: center; gap: .55rem; width: 100%; min-height: 46px; text-align: left;
+  line-height: 1.55; font-size: .94rem; cursor: pointer;
+}
+.studio-editor .writing-review button > :is(span,small) { display: inline-flex; gap: .45rem; align-items: center; }
+.studio-editor .writing-review > button { justify-content: space-between; }
+.studio-editor .writing-review small { color: var(--editor-gold); }
+.studio-editor .writing-review > div { padding-bottom: .55rem; }
+.studio-editor .writing-review > div button {
+  font-size: .87rem; color: #e9d4af; min-height: 44px; width: auto;
+}
+.studio-editor .writing-review > div p { line-height: 1.6; margin-bottom: .65rem; }
+.studio-editor .writing-review svg { flex-shrink: 0; }
+.studio-editor .writing-review p svg { display: inline; }
+.studio-editor .writing-review button:hover, .studio-editor details summary:hover { color: #f2e5c9; }
+.studio-editor .writing-review [aria-expanded=true] small svg, .studio-editor details[open] summary svg { transform: rotate(180deg); }
+.studio-editor :is(.pitch-composer,.technical-note) summary { list-style: none; justify-content: space-between; }
+.studio-editor :is(.pitch-composer,.technical-note) summary::-webkit-details-marker { display: none; }
+.studio-editor .pitch-composer output { display: block; color: #e9d4af; line-height: 1.75; margin: .85rem 0; }
+.studio-editor .writing-actions { padding-bottom: .85rem; }
+.studio-editor .writing-actions button { min-height: 44px; }
+.studio-editor .writing-actions button:disabled { opacity: .57; }
+.studio-editor :is(.case-writing,.technical-writing,.editor-row-body) textarea.pf-editor-input { resize: vertical; min-height: 3.5rem; }
+.studio-editor .case-writing label small { display: block; font-size: .81rem; color: #a5babc; margin-top: .12rem; }
+.studio-editor .case-writing label small[data-long=true] { color: var(--editor-gold); }
+.studio-editor .writing-pair { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.studio-editor .technical-question { margin: 1rem 0; background: #24474a55; padding: 1rem; border-left: 2px solid #8fbcad; font-size: .9rem; }
+.studio-editor .technical-question > label:first-child { margin-top: 0; }
+.studio-editor .technical-note + .technical-note { border-top: 0; }
+.studio-editor .technical-note[open] { padding-bottom: 1rem; }
+.studio-editor .editor-project-fields :is(section,aside,.technical-question) { scroll-margin-block: 6rem; }
+.studio-editor .case-writing-preview {
+  padding: clamp(1rem,2vw,2rem); margin-top: 1.5rem; background: linear-gradient(138deg,#16283a,#091522);
+  border: 1px solid #bdcddb45; border-radius: 9px; line-height: 1.75; overflow-wrap: anywhere;
+}
+.studio-editor .case-writing-preview small { color: var(--editor-gold); font-size: .85rem; }
+.studio-editor .case-writing-preview h4 { font: 550 1.55rem/1.45 "Noto Serif SC Site",serif; color: #fff8e9; margin-block: .85rem; }
+.studio-editor .case-writing-preview p { color: #e4e9ed; font-size: 1rem; }
+.studio-editor .case-writing-preview :is(strong,span) { display: block; margin-top: .8rem; font-size: .9rem; font-weight: 450; color: #b5d2d9; }
+.studio-editor .case-writing-preview strong { color: var(--editor-gold); }
+@media (max-width: 770px) {
+  .studio-editor .writing-pair { grid-template-columns: minmax(0,1fr); gap: .35rem; }
+  .studio-editor .pitch-composer { margin-top: 1rem; border-top: 1px solid var(--editor-line); }
+  .studio-editor .technical-question { padding: .7rem; }
+  .studio-editor :is(.editor-notes,.editor-save) button { min-height: 44px; }
+}

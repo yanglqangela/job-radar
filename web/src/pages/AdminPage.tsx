@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { CasePreview, CaseWriting, FeaturedEditor, TechnicalWriting, WritingReview } from "../components/portfolio/ProjectWriting";
+import { cleanProject, newProject, updateSteps } from "../lib/projectWriting";
 import { SiteHeader } from "../components/portfolio/SiteHeader";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import {
@@ -32,43 +34,6 @@ const DEFAULT_RADAR: RadarPreferences = {
   topN: "5",
 };
 
-function newProject(): PortfolioProject {
-  const id = Date.now().toString(36);
-  return {
-    slug: `new-project-${id}`,
-    name: "新项目",
-    nameEn: "New project",
-    year: String(new Date().getFullYear()),
-    pitch: "一句话说明这个项目解决了什么问题。",
-    problem: "",
-    role: "",
-    decisions: [],
-    backend: [],
-    stack: [],
-    highlights: [],
-    metrics: [],
-    links: [],
-    screenshots: [],
-  };
-}
-
-function cleanProjectLists(draft: PortfolioDraft): PortfolioDraft {
-  const clean = (lines: string[]) => lines.map((line) => line.trim()).filter(Boolean);
-  const notes = (items: PortfolioDecision[]) => items
-    .map(({ title, detail }) => ({ title: title.trim(), detail: detail.trim() }))
-    .filter(({ title, detail }) => title || detail);
-  return {
-    ...draft,
-    projects: draft.projects?.map((project) => ({
-      ...project,
-      decisions: notes(project.decisions || []),
-      architecture: project.architecture && notes(project.architecture),
-      stack: clean(project.stack),
-      highlights: clean(project.highlights),
-    })),
-  };
-}
-
 async function fileAsDataUrl(file: File): Promise<string> {
   if (typeof createImageBitmap !== "function" ||
       (file.size < 320 * 1024 && /^image\/(jpeg|png|webp)$/.test(file.type))) {
@@ -100,35 +65,36 @@ async function fileAsDataUrl(file: File): Promise<string> {
 type ProjectNotesProps = {
   kind: "architecture" | "decisions";
   items?: PortfolioDecision[];
+  id?: string;
   onChange: (items: PortfolioDecision[]) => void;
 };
 
-function ProjectNotes({ kind, items = [], onChange }: ProjectNotesProps) {
+function ProjectNotes({ kind, items = [], id, onChange }: ProjectNotesProps) {
   const design = kind === "decisions";
-  const heading = design ? "业务规则与取舍" : "系统架构";
-  const noun = design ? "决策" : "模块";
+  const heading = design ? "业务流程" : "系统架构";
+  const noun = design ? "步骤" : "模块";
 
   function changeItem(index: number, field: keyof PortfolioDecision, value: string) {
     onChange(items.map((item, i) => i === index ? { ...item, [field]: value } : item));
   }
 
   return (
-    <section className="editor-notes" aria-label={heading}>
+    <section id={id} className="editor-notes" aria-label={heading}>
       <div className="pf-editor-subhead">
         <h4>{heading}</h4>
         <button type="button" className="pf-editor-button pf-editor-button--small"
           onClick={() => onChange([...items, { title: "", detail: "" }])}>添加{noun}</button>
       </div>
       <p className="pf-editor-help">
-        {design ? "记录当时遇到的约束、选择这个方案的原因，以及需要承担的代价。" : "按模块介绍各自负责的业务、输入和输出。"}
+        {design ? "按用户的操作顺序，写清至少四步。每步用一个短标题，说明谁做了什么、下一步由谁确认。" : "按模块介绍各自负责的业务、输入和输出。"}
       </p>
       {items.map((item, index) => (
         <div className="editor-note" key={index} role="group" aria-label={`${noun} ${index + 1}`}>
-          <label className="pf-editor-label">{design ? "决策标题" : "模块名称"}
-            <input className="pf-editor-input" value={item.title}
+          <label className="pf-editor-label">{design ? `第 ${index + 1} 步` : "模块名称"}
+            <input className="pf-editor-input" value={item.title} placeholder={design ? "识别品牌归属" : "模块名称"}
               onChange={(event) => changeItem(index, "title", event.target.value)} />
           </label>
-          <label className="pf-editor-label">{design ? "决策说明" : "职责说明"}
+          <label className="pf-editor-label">{design ? "步骤说明" : "职责说明"}
             <textarea className="pf-editor-input" rows={3} value={item.detail}
               onChange={(event) => changeItem(index, "detail", event.target.value)} />
           </label>
@@ -138,6 +104,24 @@ function ProjectNotes({ kind, items = [], onChange }: ProjectNotesProps) {
       ))}
     </section>
   );
+}
+
+function ProjectSlug({ id, project, projects, rename }: {
+  id: string; project: PortfolioProject; projects: PortfolioProject[]; rename: (slug: string) => void;
+}) {
+  const [value, setValue] = useState(project.slug);
+  const valid = /^[a-z0-9][a-z0-9-]*$/.test(value) && value !== "job-radar"
+    && !projects.some(item => item !== project && item.slug === value);
+  return <>
+    <label className="pf-editor-label" htmlFor={id}>项目网址标识（slug）</label>
+    <input id={id} className="pf-editor-input" value={value} aria-invalid={!valid}
+      onChange={event => setValue(event.target.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+      onBlur={() => {
+        if (valid && value !== project.slug) rename(value);
+        else if (!valid) setValue(project.slug);
+      }} />
+    {!valid && <p className="pf-editor-help" role="status">请使用唯一的英文标识，以字母或数字开头。无效时保留原标识。</p>}
+  </>;
 }
 
 export function AdminPage() {
@@ -236,7 +220,17 @@ export function AdminPage() {
     if (!current) return;
     const projects = [...current.projects];
     projects[index] = { ...projects[index], ...patch };
-    updateDraft({ projects });
+    const previous = current.projects[index].slug;
+    if (patch.slug && patch.slug !== previous && previous) {
+      const slug = patch.slug;
+      const featured = current.hero.featured?.map(item => item.slug === previous ? { ...item, slug } : item);
+      updateDraft({
+        hero: { featured },
+        projects: projects.map(item => item.related === previous ? { ...item, related: slug } : item),
+      });
+    } else {
+      updateDraft({ projects });
+    }
   }
 
   function updateScreenshot(index: number, screenshotIndex: number, patch: Partial<PortfolioScreenshot>) {
@@ -300,11 +294,21 @@ export function AdminPage() {
     }
   }
 
+  function cleanDraft(source: PortfolioDraft) {
+    const projects = source.projects?.map(cleanProject);
+    const published = new Map(data?.projects.map(item => [item.slug, item]));
+    const editedEngineering = projects?.filter(project => {
+      const base = published.get(project.slug);
+      return !base || JSON.stringify(project.engineering) !== JSON.stringify(base.engineering);
+    }).map(item => item.slug);
+    return { ...source, projects, editedEngineering };
+  }
+
   function save() {
     if (!draft) return;
     setSaveError("");
     try {
-      savePortfolioDraft(cleanProjectLists(draft));
+      savePortfolioDraft(cleanDraft(draft));
     } catch {
       setSaved(false);
       setSaveError("浏览器无法保存草稿。可以导出 JSON 保留本次编辑。");
@@ -320,7 +324,7 @@ export function AdminPage() {
 
   function exportDraft() {
     if (!draft) return;
-    const blob = new Blob([JSON.stringify({ ...cleanProjectLists(draft), projectBaseSlugs: undefined }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ ...cleanDraft(draft), projectBaseSlugs: undefined, editedEngineering: undefined }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -416,18 +420,19 @@ export function AdminPage() {
                     <div className="editor-row-body" id={`project-fields-${index}`} hidden={openProject !== index}>
                       {openProject === index && (
                         <div className="editor-project-fields">
+                          <WritingReview project={project} catalogue={current.projects} id={`project-${index}`} />
                           <div className="pf-editor-project-grid">
                             <div>
                               <label className="pf-editor-label" htmlFor={`project-${index}-name`}>项目名称</label>
-                              <input id={`project-${index}-name`} className="pf-editor-input" value={project.name} onChange={(event) => updateProject(index, { name: event.target.value })} />
+                              <input id={`project-${index}-name`} className="pf-editor-input" placeholder="职航 · 求职雷达与投递助手" value={project.name} onChange={(event) => updateProject(index, { name: event.target.value })} />
                               <label className="pf-editor-label">
                                 展厅分类
                                 <input className="pf-editor-input" value={project.category || ""} onChange={(event) => updateProject(index, { category: event.target.value })} />
                               </label>
                               <label className="pf-editor-label" htmlFor={`project-${index}-nameEn`}>英文名</label>
                               <input id={`project-${index}-nameEn`} className="pf-editor-input" value={project.nameEn || ""} onChange={(event) => updateProject(index, { nameEn: event.target.value })} />
-                              <label className="pf-editor-label" htmlFor={`project-${index}-slug`}>项目网址标识（slug）</label>
-                              <input id={`project-${index}-slug`} className="pf-editor-input" value={project.slug} onChange={(event) => updateProject(index, { slug: event.target.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-") })} />
+                              <ProjectSlug id={`project-${index}-slug`} project={project} projects={current.projects}
+                                rename={slug => updateProject(index, { slug })} />
                               <div className="pf-editor-inline-fields">
                                 <div>
                                   <label className="pf-editor-label" htmlFor={`project-${index}-year`}>年份</label>
@@ -445,31 +450,16 @@ export function AdminPage() {
                                   />
                                 </div>
                               </div>
+                              <CasePreview id={`project-${index}`} project={project} catalogue={current.projects}
+                                change={patch => updateProject(index, patch)} />
                             </div>
-                            <div>
-                              <label className="pf-editor-label" htmlFor={`project-${index}-pitch`}>项目简介</label>
-                              <textarea id={`project-${index}-pitch`} className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={project.pitch} onChange={(event) => updateProject(index, { pitch: event.target.value })} />
-                              <label className="pf-editor-label" htmlFor={`project-${index}-implementation`}>核心设计标题（用于项目详情与目录）</label>
-                              <textarea id={`project-${index}-implementation`} className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={project.implementation || ""} onChange={(event) => updateProject(index, { implementation: event.target.value })} />
-                              <label className="pf-editor-label" htmlFor={`project-${index}-problem`}>业务问题</label>
-                              <textarea id={`project-${index}-problem`} className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={project.problem || ""} onChange={(event) => updateProject(index, { problem: event.target.value })} />
-                              <label className="pf-editor-label" htmlFor={`project-${index}-role`}>我的角色</label>
-                              <textarea id={`project-${index}-role`} className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={project.role || ""} onChange={(event) => updateProject(index, { role: event.target.value })} />
-                              <label className="pf-editor-label" htmlFor={`project-${index}-highlights`}>
-                                验证与边界（每行一条）
-                              </label>
-                              <textarea
-                                id={`project-${index}-highlights`}
-                                className="pf-editor-input pf-editor-textarea pf-editor-textarea--short"
-                                value={project.highlights.join("\n")}
-                                onChange={(event) => updateProject(index, { highlights: event.target.value.split("\n") })}
-                              />
-                            </div>
+                            <CaseWriting id={`project-${index}`} project={project} change={patch => updateProject(index, patch)} />
                           </div>
+                          <ProjectNotes id={`project-${index}-decisions`} kind="decisions" items={project.decisions}
+                            onChange={items => updateProject(index, updateSteps(project, items))} />
+                          <TechnicalWriting id={`project-${index}`} project={project} change={patch => updateProject(index, patch)} />
                           <ProjectNotes kind="architecture" items={project.architecture}
-                            onChange={(architecture) => updateProject(index, { architecture })} />
-                          <ProjectNotes kind="decisions" items={project.decisions}
-                            onChange={(decisions) => updateProject(index, { decisions })} />
+                            onChange={architecture => updateProject(index, { architecture })} />
                           <div className="pf-editor-image-row">
                             <div className="pf-editor-image-preview">
                               {project.cover ? <img src={assetUrl(project.cover)} alt="项目封面预览" /> : <span>暂无封面</span>}
@@ -537,6 +527,8 @@ export function AdminPage() {
             <textarea id="editor-title" className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={current.hero.title || ""} onChange={(event) => updateDraft({ hero: { title: event.target.value } })} />
             <label className="pf-editor-label" htmlFor="editor-paragraphs">个人介绍（每行一段，首段显示在首页，全文显示在经历与技能页）</label>
             <textarea id="editor-paragraphs" className="pf-editor-input pf-editor-textarea" value={(current.hero.paragraphs || []).join("\n")} onChange={(event) => updateDraft({ hero: { paragraphs: event.target.value.split("\n") } })} />
+            {current.hero.featured && <FeaturedEditor projects={current.projects} featured={current.hero.featured}
+              change={featured => updateDraft({ hero: { featured } })} />}
           </article>
 
           <article className="pf-editor-card" data-illuminate>

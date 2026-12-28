@@ -1,7 +1,7 @@
 import type { PortfolioProject } from "../../types.portfolio";
 import { assetUrl } from "../../lib/portfolio";
 
-const characterAsset = assetUrl("assets/hero-character.png");
+const characterAsset = assetUrl("assets/navigator-1024.webp");
 
 export function HeroPortrait({
   projects: _projects,
