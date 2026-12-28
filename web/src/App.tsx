@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState, type EffectCallback } from "react";
+import { HashRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AuthGate } from "./components/AuthGate";
 import { WorkspaceLayout } from "./components/WorkspaceLayout";
 import { SurfaceLight } from "./components/SurfaceLight";
@@ -26,10 +26,16 @@ import type { Meta } from "./types";
 
 type ToastItem = { id: string; message: string; tone: ToastTone };
 
+// 公开作品集和 Agent 不需要读取工作台数据。首次进入工作台时再恢复会话。
+function WorkspaceEntry({ initialize }: { initialize: EffectCallback }) {
+  useEffect(() => initialize(), [initialize]);
+  return <Outlet />;
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [meta, setMeta] = useState<Meta | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => window.isSecureContext);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const toast = useCallback((message: string, tone: ToastTone = "info") => {
@@ -40,11 +46,13 @@ export default function App() {
     }, 3200);
   }, []);
 
-  useEffect(() => {
+  const initializeWorkspace = useCallback(() => {
+    if (!loading) return;
     let cancelled = false;
     (async () => {
       const m = await loadMeta();
-      if (!cancelled) setMeta(m);
+      if (cancelled) return;
+      setMeta(m);
       const remembered = storage.getRememberedKey();
       if (remembered) {
         try {
@@ -54,7 +62,7 @@ export default function App() {
           const data = await decryptWithKey(key, envelopes);
           if (!cancelled) setSession({ ...data, key, rawKey: raw });
         } catch {
-          removeRaw("key");
+          if (!cancelled) removeRaw("key");
         }
       }
       if (!cancelled) setLoading(false);
@@ -62,7 +70,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loading]);
 
   const unlock = useCallback(async (password: string, remember: boolean) => {
     const envelopes = await loadEnvelopes();
@@ -113,11 +121,13 @@ export default function App() {
           <Route path="/project/:slug" element={<ProjectPage />} />
           <Route path="/agent" element={<AgentPage />} />
           <Route path="/edit" element={<AdminPage />} />
-          <Route path="/unlock" element={<AuthGate />} />
-          <Route element={<WorkspaceLayout />}>
-            <Route path="/today" element={<TodayPage />} />
-            <Route path="/ask" element={<AskPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
+          <Route element={<WorkspaceEntry initialize={initializeWorkspace} />}>
+            <Route path="/unlock" element={<AuthGate />} />
+            <Route element={<WorkspaceLayout />}>
+              <Route path="/today" element={<TodayPage />} />
+              <Route path="/ask" element={<AskPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
