@@ -81,7 +81,7 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
             <div className="journey-walker">
               <div className="journey-runway" />
               <canvas ref={actor} className="journey-actor" width="224" height="512" hidden />
-              <img className="journey-rest" alt="" fetchpriority="low"
+              <img className="journey-rest" alt="" fetchpriority="high"
                 src={assetUrl("assets/navigator-stance.webp")} />
             </div>
             <img className="journey-companion" src={assetUrl("assets/studio-guide.webp")} alt="" decoding="async" />

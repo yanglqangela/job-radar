@@ -98,12 +98,12 @@ export function useJourneyMotion(
       const animate = actor.ready && !motion.matches;
       // An upward scroll can arrive before the camera has caught up with the
       // last downward scroll. Only actual input is allowed to start a step.
-      if (now - movedAt > 650 || station === end || target === 0) movement = 0;
+      if (now - movedAt > 1000 || station === end || target === 0) movement = 0;
       // The close-up ends on a short lead-and-collect step at the doorway.
       const distance = pan?.to === end && movement > 0 ? .08 : movement;
       const pose = gait(distance, dt, !animate || !inStory);
       if (animate && inStory) movement = 0;
-      if (animate && station > 0) actor.draw(pose.frame);
+      if (animate && station > 0) actor.draw(pose.frame, pose.active);
       else actor.reset();
       if (runway) runway.style.setProperty("--footfall", pose.ground.toFixed(4));
 
@@ -159,7 +159,7 @@ export function useJourneyMotion(
     }
     const preload = window.setTimeout(() => {
       if (!motion.matches && !document.hidden) actor.prepare();
-    }, 650);
+    }, 80);
     const resize = new ResizeObserver(measure);
     resize.observe(container);
     resize.observe(scene);
