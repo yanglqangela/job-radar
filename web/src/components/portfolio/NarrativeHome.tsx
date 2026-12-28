@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Mouse } from "lucide-react";
+import { PortfolioPortrait } from "./PortfolioPortrait";
 import type { PortfolioData } from "../../types.portfolio";
-import { agentHref, workspaceHref } from "../../lib/agent";
 import { assetUrl } from "../../lib/portfolio";
 import { buildJourneyStops } from "../../lib/portfolioJourney";
+import { studyFor } from "../../lib/exhibits";
 import { ExhibitPortal } from "./ExhibitPortal";
 import { JourneyScenery } from "./JourneyScenery";
+import { SiteHeader } from "./SiteHeader";
 import "../../portfolio-journey.css";
 
 export function NarrativeHome({ data }: { data: PortfolioData }) {
@@ -16,16 +19,30 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
   const route = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const focusDock = useRef(false);
+  const historyList = useRef<HTMLOListElement>(null);
   const [station, setStation] = useState(0);
+  const [walking, setWalking] = useState(false);
+  const [walkReady, setWalkReady] = useState(false);
+  const featured = data.hero.featured?.flatMap(feature => {
+    const project = data.projects.find(item => item.slug === feature.slug);
+    return project ? [{ ...feature, art: studyFor(project, true) || project.cover }] : [];
+  }) ?? [];
   const current = stops[station];
+  const education = stops[0].description.split(" · ");
   const atDock = station === end;
+  const markers = [...stops.map((stop, i) => ({
+    title: stop.title,
+    label: i === 0 ? "序章" : stop.meta?.match(/\d{4}[./]\d{2}/)?.[0] || stop.label,
+  })), { title: "项目展厅入口", label: "展厅" }];
 
   useEffect(() => {
+    const list = historyList.current;
+    if (list && list.scrollWidth > list.clientWidth) list.scrollLeft = list.scrollWidth;
     if (atDock && focusDock.current) {
       stage.current?.querySelector<HTMLElement>(".museum-entrance")?.focus({ preventScroll: true });
       focusDock.current = false;
     }
-  }, [atDock]);
+  }, [station, atDock]);
 
   useEffect(() => {
     const container = route.current;
@@ -44,6 +61,7 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
     let phase = 0;
     let pace = 0;
     let previousStation = -1;
+    let requestedWalk = false;
 
     function draw(now: number) {
       frame = 0;
@@ -89,6 +107,10 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
       const bounds = container.getBoundingClientRect();
       const distance = Math.max(1, bounds.height - viewport.offsetHeight);
       target = Math.min(1, Math.max(0, -bounds.top / distance));
+      if (target > 0 && !requestedWalk) {
+        requestedWalk = true;
+        setWalking(true);
+      }
       schedule();
     }
     function look(event: PointerEvent) {
@@ -107,8 +129,8 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
     resize.observe(container);
     resize.observe(scene);
     window.addEventListener("scroll", measure, { passive: true });
-    scene.addEventListener("pointermove", look, { passive: true });
-    scene.addEventListener("pointerleave", resetLook);
+    viewport.addEventListener("pointermove", look, { passive: true });
+    viewport.addEventListener("pointerleave", resetLook);
     motion.addEventListener("change", resetLook);
     measure();
     progress = target;
@@ -140,36 +162,43 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
     <div className="exhibit journey-route" ref={route} style={{ "--station-count": end } as CSSProperties}>
       <div className="journey-stage" ref={stage} data-scene={atDock ? "dock" : station === 0 ? "intro" : "story"}>
         <JourneyScenery />
-        <header className="exhibit-nav exhibit-width journey-nav">
-          <Link className="exhibit-brand" to="/" onClick={() => travel(0)}><span aria-hidden="true" />{identity.name}</Link>
-          <nav aria-label="首页导航">
-            <Link to="/about">关于我</Link>
-            <a href={agentHref()}>Agent</a>
-            <a href={workspaceHref()}>求职雷达</a>
-            <Link to="/edit">编辑入口</Link>
-          </nav>
-        </header>
+        <SiteHeader identity={identity} contact={data.contact} />
         <main className="journey-room">
-          <div className="journey-people" aria-hidden="true">
-            <div className="journey-portrait"><img src={assetUrl("assets/hero-character.png")} alt="" fetchPriority="high" /></div>
-            <div className="journey-walker">
+          <div className="journey-people" aria-hidden="true" data-ready={walkReady}>
+            <div className="journey-portrait"><PortfolioPortrait /></div>
+            {walking && <div className="journey-walker">
               <div className="journey-walk-cycle">
-                <img src={assetUrl("assets/journey-walk.webp")} alt="" decoding="async" />
+                <img src={assetUrl("assets/journey-walk.webp")} alt="" decoding="async" onLoad={() => setWalkReady(true)} />
               </div>
-            </div>
-            <div className="portal-robot"><div><img src={assetUrl("assets/hero-character.png")} alt="" /></div></div>
+            </div>}
+            <img className="journey-companion" src={assetUrl("assets/studio-guide.webp")} alt="" decoding="async" />
           </div>
 
-          <h1 className={station === 0 ? "journey-hello" : "sr-only"}>
-            <span>你好，我是</span>
-            <strong>{identity.name}</strong>
-            {identity.headline && <small>{identity.headline}</small>}
-          </h1>
+          <div className={station === 0 ? "journey-hello" : "sr-only"}>
+            <span>{data.hero.eyebrow || "你好，我是"}</span>
+            <h1>
+              <strong>{identity.name}</strong>
+              {identity.nameEn && <em lang="en">{identity.nameEn}</em>}
+              {identity.headline && <small>{identity.headline.split(" / ").map((role, i) =>
+                <span key={i}>{i > 0 && <span className="journey-role-divider"> / </span>}{role}</span>
+              )}</small>}
+            </h1>
+            {station === 0 && <>
+              <p className="journey-degree">
+                {education.length === 3 ? <>{education[0]} · {education[1]}<span className="journey-dot"> · </span><span>{education[2]}</span></> : current.description}
+              </p>
+              <div className="journey-links">
+                <Link className="journey-resume" to="/projects">进入项目展厅 <ArrowUpRight size={18} aria-hidden="true" /></Link>
+                <Link className="journey-about" to="/about">经历与技能 <ArrowRight size={16} aria-hidden="true" /></Link>
+              </div>
+            </>}
+          </div>
 
           {station > 0 && (
             <nav className="journey-memories" aria-label="回看沿途经历">
               <span>沿途经历</span>
-              <ol>
+              <ol ref={historyList} onScroll={({ currentTarget }) =>
+                currentTarget.toggleAttribute("data-overflow", currentTarget.scrollLeft > 1)}>
                 {stops.slice(0, station).map((stop, index) => (
                   <li key={stop.key}><button type="button" onClick={() => travel(index)}>
                     {stop.meta && <small>{stop.meta.split(" · ")[0]}</small>}
@@ -187,34 +216,56 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
           <div className="journey-story" aria-live="polite" aria-atomic="true">
             {current && (
               <article className="journey-bubble" key={current.key}>
-                <div className="journey-bubble-label"><i aria-hidden="true" />{current.label}</div>
-                <h2>{station === 0 ? data.hero.title || identity.headline || identity.name : current.title}</h2>
+                {station !== 0 && <div className="journey-bubble-label"><i aria-hidden="true" />{current.label}</div>}
+                {station === 0 ? <div className="journey-project-heading">
+                  <h2>代表项目</h2>
+                  <Link to="/projects?view=directory">全部 {data.projects.length} 个项目 <ArrowUpRight size={16} aria-hidden="true" /></Link>
+                </div> : <h2>{current.title}</h2>}
                 {current.meta && <p className="journey-meta">{current.meta}</p>}
-                {current.description && <p className="journey-description">{current.description}</p>}
+                {station === 0 ? <nav className="journey-features" aria-label="精选项目">
+                  {featured.map(({ slug, label, focus, lines, art }) => (
+                    <Link key={slug} to={`/project/${slug}`}>
+                      {art && <img className="journey-miniature" src={assetUrl(art)} alt="" decoding="async" />}
+                      <span>
+                        <strong>{label}<small>{focus}</small></strong>
+                        {lines.map((line, i) => <span key={i} className="journey-task">{line}</span>)}
+                      </span>
+                      <ArrowUpRight size={18} aria-hidden="true" />
+                    </Link>
+                  ))}
+                  {!featured.length && <Link to="/projects">查看项目展厅 <ArrowUpRight size={18} aria-hidden="true" /></Link>}
+                </nav> : current.description && <p className="journey-description">{current.description}</p>}
               </article>
             )}
           </div>
 
           {station >= end - 1 && <div className="journey-dock" data-arrived={atDock}
             aria-hidden={!atDock} ref={(node) => { if (node) node.inert = !atDock; }}>
-            <ExhibitPortal projectCount={data.projects.length} projects={data.projects} />
+            <ExhibitPortal projects={data.projects} />
           </div>}
         </main>
 
         <footer className="journey-controls">
-          <div className="journey-track-status" aria-label="参观进度">
-            <div className="journey-line"><i /></div>
+          <nav className="journey-track-status" aria-label="经历时间线">
+            <div className="journey-line">
+              {markers.map(({ label, title }, i) =>
+                <button type="button" key={i} aria-current={i === station ? "step" : undefined} data-past={i < station}
+                  title={title} aria-label={`${label} · ${title}`} onClick={() => travel(i)}>
+                  <span>{label}</span>
+                </button>)}
+            </div>
             <span>{String(station + 1).padStart(2, "0")} / {String(end + 1).padStart(2, "0")}</span>
-          </div>
+          </nav>
           <div className="journey-actions">
-            {station > 0 && <button type="button" className="journey-prev" aria-label="返回上一站" onClick={() => travel(station - 1)}>←</button>}
+            {station === 0 && <Link className="journey-resume" to="/projects">进入项目展厅 <ArrowUpRight size={17} aria-hidden="true" /></Link>}
+            {station > 0 && <button type="button" className="journey-prev" aria-label="返回上一站" onClick={() => travel(station - 1)}><ArrowLeft size={18} aria-hidden="true" /></button>}
             {atDock ? <span className="journey-hint">点击展台进入展厅</span> : <>
-              <span className="journey-hint">向下滚动，跟我往前走</span>
+              <span className="journey-hint"><Mouse size={16} aria-hidden="true" /> 向下滚动</span>
               <button type="button" className="journey-next" onClick={(event) => {
                 focusDock.current = station + 1 === end && event.detail === 0;
                 travel(station + 1);
               }}>
-                {station === end - 1 ? "前往项目台" : "向前走"} <span aria-hidden="true">↓</span>
+                {station === 0 ? "沿时间线浏览" : station === end - 1 ? "前往项目台" : "下一站"} <ArrowDown size={16} aria-hidden="true" />
               </button>
             </>}
           </div>

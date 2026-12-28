@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { useInView } from "../../hooks/useInView";
 import { clsx } from "../../lib/util";
 
@@ -33,7 +33,7 @@ const DIAGRAMS: Record<string, DiagramDef> = {
   "lq-agent": {
     label: "OfferPilot 系统结构图",
     caption:
-      "浏览器 → Java 网关 → Python Agent。Java 只管 JWT 和账号，业务与模型调用全在 Python；自动填表必须由用户确认后提交。",
+      "Java 网关验证登录身份，Python 服务处理简历、岗位和面试任务。用户核对预填内容后决定是否提交。",
     art: (
       <svg
         className="pf-dg"
@@ -75,7 +75,7 @@ const DIAGRAMS: Record<string, DiagramDef> = {
         <path
           className="pf-dg-flow"
           pathLength="1"
-          d="M360 250 C366 256 372 262 380 268"
+          d="M345 230 C350 245 370 258 380 268"
           markerEnd="url(#pf-dg-lq-arrow)"
           style={{ transitionDelay: "500ms" }}
         />
@@ -144,7 +144,7 @@ const DIAGRAMS: Record<string, DiagramDef> = {
   "kb-agent": {
     label: "DocQA 决策循环图",
     caption:
-      "think → tool call → observation 的循环，每一步都写进 trace；步数和工具次数都有上限，超限明确返回 incomplete。",
+      "助手根据上一步读到的文档决定是否继续检索。每次调用都保留记录，达到上限仍缺证据时返回 incomplete。",
     art: (
       <svg
         className="pf-dg"
@@ -256,7 +256,7 @@ const DIAGRAMS: Record<string, DiagramDef> = {
           预算：6 步 · 8 次工具 · 单步 3 次
         </text>
         <text className="pf-dg-note" x="20" y="327">
-          超限 → incomplete，不假装答完
+          超限返回 incomplete
         </text>
       </svg>
     ),
@@ -265,13 +265,13 @@ const DIAGRAMS: Record<string, DiagramDef> = {
   "job-radar": {
     label: "求职雷达数据流图",
     caption:
-      "GitHub Actions 每天抓取、打分、加密，Pages 只出静态站；每天的岗位快照就是一个 commit，密码只在浏览器本地解密。",
+      "采集任务先筛选和打分，再合并历史岗位，发布加密快照。工作台在浏览器内建立 BM25 索引，检索时无需重新抓取岗位。",
     art: (
       <svg
         className="pf-dg"
         viewBox="0 0 480 340"
         role="img"
-        aria-label="求职雷达由 GitHub Actions 抓取打分并加密成密文，提交到 Pages 静态站，浏览器本地解密"
+        aria-label="GitHub Actions 搜索、抽取和匹配岗位。脚本合并历史后发布加密快照，浏览器解密并建立 BM25 索引。"
       >
         <defs>
           <ArrowHead id="pf-dg-jr-arrow" />
@@ -312,10 +312,10 @@ const DIAGRAMS: Record<string, DiagramDef> = {
 
         <rect className="pf-dg-box pf-dg-box--core" x="210" y="130" width="110" height="60" />
         <text className="pf-dg-title" x="265" y="155" textAnchor="middle">
-          AES-256-GCM
+          合并历史
         </text>
         <text x="265" y="173" textAnchor="middle">
-          密文
+          加密快照
         </text>
 
         <rect className="pf-dg-box" x="360" y="120" width="105" height="70" />
@@ -331,7 +331,7 @@ const DIAGRAMS: Record<string, DiagramDef> = {
           浏览器
         </text>
         <text x="412" y="283" textAnchor="middle">
-          本地解密
+            BM25 检索
         </text>
 
         <g className="pf-dg-notes">
@@ -339,7 +339,7 @@ const DIAGRAMS: Record<string, DiagramDef> = {
             每日
           </text>
           <text className="pf-dg-note" x="340" y="178" textAnchor="middle">
-            commit
+            发布
           </text>
           <text className="pf-dg-note" x="420" y="220">
             访问
@@ -350,7 +350,7 @@ const DIAGRAMS: Record<string, DiagramDef> = {
         </g>
 
         <text className="pf-dg-note" x="16" y="300">
-          0 台服务器 · 每天 09:17
+          每日 09:17 定时任务（北京时间）
         </text>
       </svg>
     ),
@@ -359,7 +359,7 @@ const DIAGRAMS: Record<string, DiagramDef> = {
   "dosh-global": {
     label: "DO&SH 海外站系统结构图",
     caption:
-      "Next.js 官网承载双品牌内容与询盘，REST API 连接后台控制台；商品、内容、线索和权限在同一个后台里管理。",
+      "两家品牌的官网通过 REST API 读取商品和案例。运营人员在后台维护内容，销售在同一处跟进官网和邮件询盘。",
     art: (
       <svg
         className="pf-dg"
@@ -387,7 +387,7 @@ const DIAGRAMS: Record<string, DiagramDef> = {
         <path
           className="pf-dg-flow pf-dg-signal"
           pathLength="1"
-          d="M166 270 C192 252 212 215 232 190"
+          d="M166 270 C192 252 212 215 232 175"
           markerEnd="url(#pf-dg-dosh-arrow)"
           style={{ transitionDelay: "360ms" }}
         />
@@ -449,7 +449,7 @@ const DIAGRAMS: Record<string, DiagramDef> = {
           <text className="pf-dg-note" x="322" y="136" textAnchor="middle">
             管理
           </text>
-          <text className="pf-dg-note" x="208" y="246" textAnchor="middle">
+          <text className="pf-dg-note" x="225" y="252" textAnchor="middle">
             线索
           </text>
         </g>
@@ -460,7 +460,7 @@ const DIAGRAMS: Record<string, DiagramDef> = {
   cpi: {
     label: "算力换股调研系统流程图",
     caption:
-      "项目资料进入 AI 调研：联网检索、抓取正文、证据分类、主张复核；证据链支撑可研报告与入库/暂缓/不投资评估。",
+      "调研人员在报告里核对结论和来源。证据不足时，可以回到同一项目追问并补充材料，再决定是否入库。",
     art: (
       <svg
         className="pf-dg"
@@ -494,7 +494,7 @@ const DIAGRAMS: Record<string, DiagramDef> = {
         />
         <path
           className="pf-dg-dash"
-          d="M300 95 C276 72 252 84 240 112"
+          d="M300 95 C276 69 252 76 240 120"
           markerEnd="url(#pf-dg-cpi-arrow)"
         />
 
@@ -549,10 +549,10 @@ const DIAGRAMS: Record<string, DiagramDef> = {
           <text className="pf-dg-note" x="133" y="152" textAnchor="middle">
             启动
           </text>
-          <text className="pf-dg-note" x="292" y="118" textAnchor="end">
+          <text className="pf-dg-note" x="280" y="107" textAnchor="end">
             提取
           </text>
-          <text className="pf-dg-note" x="384" y="205" textAnchor="middle">
+          <text className="pf-dg-note" x="397" y="199" textAnchor="middle">
             生成
           </text>
           <text className="pf-dg-note" x="252" y="78" textAnchor="middle">
@@ -568,17 +568,24 @@ const DIAGRAMS: Record<string, DiagramDef> = {
   },
 };
 
+export function hasProjectDiagram(slug: string) {
+  return Object.hasOwn(DIAGRAMS, slug);
+}
+
 export function ProjectDiagram({
   slug,
   caption = true,
+  expandable = false,
   className,
 }: {
   slug: string;
   caption?: boolean;
+  expandable?: boolean;
   className?: string;
 }) {
-  const diagram = DIAGRAMS[slug];
+  const diagram = hasProjectDiagram(slug) && DIAGRAMS[slug];
   const { ref, inView } = useInView<HTMLElement>();
+  const [zoom, setZoom] = useState(false);
 
   if (!diagram) return null;
 
@@ -588,7 +595,11 @@ export function ProjectDiagram({
       className={clsx("pf-diagram", inView && "is-inview", className)}
       aria-label={diagram.label}
     >
-      <div className="pf-diagram-canvas">{diagram.art}</div>
+      <div className="pf-diagram-canvas" data-zoom={zoom} tabIndex={zoom ? 0 : undefined}>{diagram.art}</div>
+      {expandable && <button className="case-diagram-zoom" type="button" onClick={() => setZoom(!zoom)}>
+        {zoom ? "还原全图 −" : "放大架构图 ＋"}
+        {zoom && <span>左右滑动查看</span>}
+      </button>}
       {caption && <figcaption>{diagram.caption}</figcaption>}
     </figure>
   );

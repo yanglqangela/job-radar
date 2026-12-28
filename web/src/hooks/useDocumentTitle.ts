@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-export const DEFAULT_TITLE = "杨李清 · AI 应用开发作品集";
+export const DEFAULT_TITLE = "杨李清 · AI 应用开发与产品作品集";
 
 export function useDocumentTitle(title?: string) {
   useEffect(() => {

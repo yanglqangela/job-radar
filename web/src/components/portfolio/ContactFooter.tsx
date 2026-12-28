@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { emailHref } from "../../lib/portfolio";
-import { workspaceHref } from "../../lib/agent";
 import { copyText } from "../../lib/util";
 import type { PortfolioData } from "../../types.portfolio";
 import { SectionShell } from "./SectionShell";
 
 export function ContactFooter({ data }: { data: PortfolioData }) {
-  const { identity, contact, workspace } = data;
+  const { identity, contact } = data;
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
   const href = emailHref(contact.email);
@@ -28,11 +27,11 @@ export function ContactFooter({ data }: { data: PortfolioData }) {
   return (
     <SectionShell
       id="contact"
-      title="有合适的岗位，直接聊。"
+      title="求职与作品"
       tone="ink"
     >
       <p className="pf-contact-body">
-        我目前在找 AI 应用开发 / AI 产品方向的机会，也愿意接有意思的独立项目。
+        {identity.availability || identity.headline}
       </p>
 
       <div className="mt-9 flex flex-wrap items-baseline gap-x-8 gap-y-4">
@@ -54,21 +53,9 @@ export function ContactFooter({ data }: { data: PortfolioData }) {
             rel="noreferrer noopener"
             className="pf-contact-link text-[14px]"
           >
-            {link.label}
+            {link.url.startsWith("https://github.com/") ? "查看我的 GitHub 公开项目" : link.label} <span aria-hidden="true">↗</span>
           </a>
         ))}
-      </div>
-
-      <div className="pf-contact-footer">
-        <div>
-          <p className="text-[13px] text-[var(--pf-ink)]">
-            {workspace?.label || "求职工作台"}
-          </p>
-          <p className="mt-0.5">{workspace?.hint || "私密，需要密码"}</p>
-        </div>
-        <a href={workspaceHref()} className="pf-contact-link text-[13px]">
-          进入工作台
-        </a>
       </div>
 
       <div className="mt-10 flex flex-wrap items-baseline justify-between gap-2 text-[12px] text-[rgba(232,235,227,0.6)]">

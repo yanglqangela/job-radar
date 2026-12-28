@@ -1,6 +1,7 @@
 import json
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "web" / "public" / "data" / "portfolio.json"
@@ -55,8 +56,71 @@ def test_projects_are_unique_and_have_required_fields():
     for project in data["projects"]:
         assert re.fullmatch(r"[a-z0-9][a-z0-9-]*", project["slug"])
         assert project["name"] and project["pitch"]
-        assert isinstance(project["decisions"], list)
+        assert project["problem"] and project["implementation"]
+        assert project["decisions"] and project["highlights"]
+        assert all(note["title"] and note["detail"] for note in project["decisions"])
         assert isinstance(project["stack"], list)
+
+
+def test_each_case_has_a_stack_and_substantiated_engineering_notes():
+    for project in load()["projects"]:
+        assert len(set(project["stack"])) >= 3, project["slug"]
+        notes = project["engineering"]
+        assert len(notes) >= 2, project["slug"]
+        assert len({note["title"] for note in notes}) == len(notes)
+        for note in notes:
+            fields = {"title", "summary", "track", "mechanism", "evidence", "tradeoff"}
+            assert set(note) in (fields, fields | {"question", "stage"})
+            assert note["track"] in {"后端开发", "Agent 开发"}
+            assert all(note.values())
+        if project["slug"] in {"zhixing-code", "kb-agent", "lq-agent"}:
+            assert len({note["track"] for note in notes}) == 2
+
+
+def test_catalogue_shows_complete_workflows_and_verified_examples():
+    data = load()
+    by_slug = {project["slug"]: project for project in data["projects"]}
+    assert "job-radar" not in by_slug
+    assert "求职雷达" in by_slug["lq-agent"]["pitch"]
+    assert all(len(project["decisions"]) >= 4 for project in data["projects"])
+    assert "班级考试" in by_slug["zhixing-code"]["usage"]
+    assert all(not shot["src"].endswith(("/start.webp", "/timeline.webp"))
+               for shot in by_slug["dohx-main"]["screenshots"])
+    assert all(item.get("evidence") in by_slug for group in data["skills"]["groups"]
+               for item in group["items"] if item.get("evidence"))
+    for practice in data["practices"]:
+        if practice["topic"] in {"后端开发", "Agent 开发"}:
+            notes = by_slug[practice["projectSlug"]]["engineering"]
+            assert any(n["title"] == practice["engineeringTitle"] and n["track"] == practice["topic"]
+                       for n in notes)
+
+
+def test_case_overviews_use_engineering_topics_and_known_related_projects():
+    projects = load()["projects"]
+    slugs = {p["slug"] for p in projects}
+    for project in projects:
+        assert project["related"] in slugs - {project["slug"]}
+        assert not project["contribution"] or project["role"]
+        assert "？" not in project["implementation"]
+        for note in project["engineering"]:
+            assert "？" not in note["title"]
+            assert note["summary"] != note["mechanism"]
+
+
+def test_featured_projects_and_case_questions_match_the_published_content():
+    data = load()
+    cases = {p["slug"]: p for p in data["projects"]}
+    featured = data["hero"]["featured"]
+    assert len({item["slug"] for item in featured}) == len(featured) == 2
+    for item in featured:
+        assert cases[item["slug"]]["role"]
+        assert item["label"].strip() and item["focus"].strip()
+        assert len(item["lines"]) == 2 and all(line.strip() for line in item["lines"])
+    for project in cases.values():
+        questions = [note for note in project["engineering"] if note.get("question")]
+        assert len(questions) == 1
+        assert questions[0]["stage"] in {step["title"] for step in project["decisions"]}
+        assert questions[0]["question"].endswith("？")
 
 
 def test_links_are_safe():
@@ -69,6 +133,15 @@ def test_links_are_safe():
     for link in links:
         assert link["label"]
         assert link["url"].startswith(("https://", "http://", "mailto:")), link
+
+
+def test_github_links_only_point_to_the_personal_profile():
+    data = load()
+    profile = "https://github.com/yanglqangela"
+    assert profile in {link["url"] for link in data["contact"]["links"]}
+    for entry in data["projects"] + data["practices"]:
+        for link in entry["links"]:
+            assert urlsplit(link["url"]).hostname not in {"github.com", "www.github.com"}
 
 
 def test_screenshots_exist_and_are_relative():

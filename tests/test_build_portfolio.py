@@ -50,6 +50,17 @@ def test_content_only_build():
     assert warnings == []
 
 
+def test_implementation_summary_is_optional_and_redacted():
+    content = make_content()
+    result, _ = build_portfolio(content, None, public_dir=PUBLIC_DIR)
+    assert result["projects"][0]["implementation"] == ""
+    content["projects"][0]["implementation"] = "后台异步生成简历，联系 test@example.org"
+    result, _ = build_portfolio(content, None, public_dir=PUBLIC_DIR)
+    summary = result["projects"][0]["implementation"]
+    assert "后台异步生成简历" in summary
+    assert "test@example.org" not in summary
+
+
 def test_pii_is_redacted_in_free_text():
     content = make_content(
         timeline={
@@ -193,7 +204,6 @@ def test_real_content_builds():
     assert {project["slug"] for project in data["projects"]} >= {
         "lq-agent",
         "kb-agent",
-        "job-radar",
         "dosh-global",
         "cpi",
         "zhixing-code",
@@ -202,6 +212,8 @@ def test_real_content_builds():
         "skillshub",
         "compute-asset-platform",
     }
+    assert "job-radar" not in {p["slug"] for p in data["projects"]}
+    assert all(p["projectSlug"] in {v["slug"] for v in data["projects"]} for p in data["practices"])
     assert all(practice["projectSlug"] for practice in data["practices"])
     assert data["timeline"]["items"]
     # 邮箱为空只应产生一条提示

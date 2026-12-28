@@ -85,9 +85,9 @@ export function SettingsPage() {
       </div>
 
       <section className="card radar-panel space-y-3 p-4" data-illuminate>
-        <h2 className="text-sm font-semibold">模型</h2>
+        <h2 className="text-sm font-semibold">模型服务</h2>
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">Base URL</span>
+          <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">服务地址（Base URL）</span>
           <input
             className="input"
             value={settings.llmBaseUrl}
@@ -97,7 +97,7 @@ export function SettingsPage() {
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">模型</span>
+          <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">模型名称</span>
           <input
             className="input"
             list="model-options"
@@ -111,22 +111,24 @@ export function SettingsPage() {
             ))}
           </datalist>
         </label>
-        <label className="block">
-          <span className="mb-1 block text-xs text-slate-500 dark:text-slate-400">API Key</span>
+        <div>
+          <label htmlFor="radar-api-key" className="mb-1 block text-xs text-slate-500 dark:text-slate-400">API Key</label>
           <div className="flex gap-2">
             <input
               className="input"
+              id="radar-api-key"
               type={showKey ? "text" : "password"}
               value={settings.llmApiKey}
               onChange={(e) => update("llmApiKey", e.target.value)}
               placeholder="sk-…"
               autoComplete="off"
             />
-            <button className="btn-ghost shrink-0 text-xs" onClick={() => setShowKey((v) => !v)}>
+            <button className="btn-ghost shrink-0 text-xs" aria-controls="radar-api-key" aria-label={showKey ? "隐藏 API Key" : "显示 API Key"} onClick={() => setShowKey((v) => !v)}>
               {showKey ? "隐藏" : "显示"}
             </button>
           </div>
-        </label>
+        </div>
+        <p className="radar-model-note">提问时，浏览器会把问题、相关简历片段和对话上下文发送给所选服务。请确认服务地址可信。</p>
         <div className="flex gap-2">
           <button className="btn-primary flex-1" onClick={save}>
             保存设置
@@ -158,8 +160,7 @@ export function SettingsPage() {
           </button>
         </div>
         <p className="text-[11px] leading-relaxed text-slate-400">
-          「记住本机」保存的是推导出的密钥（不是密码）到浏览器 localStorage，换取免密打开的便利；
-          公用设备请勿开启。
+          开启后，浏览器会保存派生密钥，下次打开无需输入密码。请仅在私人设备开启。
         </p>
       </section>
 
@@ -177,7 +178,7 @@ export function SettingsPage() {
         <Row label="库中岗位" value={String(session?.digest.jobs.length ?? 0)} />
         <div className="flex gap-2 pt-1">
           <button className="btn-ghost flex-1 text-xs" onClick={exportMarks}>
-            导出收藏/已投
+            导出收藏和投递
           </button>
           <button className="btn-ghost text-xs !text-rose-600" onClick={clearAll}>
             清除本机数据
@@ -187,7 +188,6 @@ export function SettingsPage() {
 
       <section className="radar-settings-notes text-[11px] leading-relaxed text-slate-400">
         <p>· 简历与知识库以 AES-GCM 密文存放在公开仓库，密码不会上传。</p>
-        <p>· 问答请求由浏览器直接发往你配置的模型服务，不经过任何中转。</p>
         <p>· 页面不加载第三方脚本、字体或统计。</p>
       </section>
     </div>

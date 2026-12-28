@@ -15,7 +15,8 @@ import {
   savePortfolioDraft,
   type PortfolioDraft,
 } from "../lib/portfolio";
-import type { PortfolioData, PortfolioProject, PortfolioScreenshot } from "../types.portfolio";
+import type { PortfolioData, PortfolioDecision, PortfolioProject, PortfolioScreenshot } from "../types.portfolio";
+import "../editor-studio.css";
 
 const RADAR_PREFS_KEY = "job-radar-editor-preferences";
 
@@ -53,10 +54,15 @@ function newProject(): PortfolioProject {
 
 function cleanProjectLists(draft: PortfolioDraft): PortfolioDraft {
   const clean = (lines: string[]) => lines.map((line) => line.trim()).filter(Boolean);
+  const notes = (items: PortfolioDecision[]) => items
+    .map(({ title, detail }) => ({ title: title.trim(), detail: detail.trim() }))
+    .filter(({ title, detail }) => title || detail);
   return {
     ...draft,
     projects: draft.projects?.map((project) => ({
       ...project,
+      decisions: notes(project.decisions || []),
+      architecture: project.architecture && notes(project.architecture),
       stack: clean(project.stack),
       highlights: clean(project.highlights),
     })),
@@ -64,7 +70,8 @@ function cleanProjectLists(draft: PortfolioDraft): PortfolioDraft {
 }
 
 async function fileAsDataUrl(file: File): Promise<string> {
-  if (typeof createImageBitmap !== "function") {
+  if (typeof createImageBitmap !== "function" ||
+      (file.size < 320 * 1024 && /^image\/(jpeg|png|webp)$/.test(file.type))) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
@@ -74,7 +81,7 @@ async function fileAsDataUrl(file: File): Promise<string> {
   }
 
   const bitmap = await createImageBitmap(file);
-  const maxEdge = 1800;
+  const maxEdge = 2048;
   const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -84,11 +91,53 @@ async function fileAsDataUrl(file: File): Promise<string> {
     bitmap.close();
     throw new Error("浏览器不支持图片处理");
   }
-  context.fillStyle = "#0b0d1a";
-  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingQuality = "high";
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.82);
+  return canvas.toDataURL("image/webp", 0.91);
+}
+
+type ProjectNotesProps = {
+  kind: "architecture" | "decisions";
+  items?: PortfolioDecision[];
+  onChange: (items: PortfolioDecision[]) => void;
+};
+
+function ProjectNotes({ kind, items = [], onChange }: ProjectNotesProps) {
+  const design = kind === "decisions";
+  const heading = design ? "业务规则与取舍" : "系统架构";
+  const noun = design ? "决策" : "模块";
+
+  function changeItem(index: number, field: keyof PortfolioDecision, value: string) {
+    onChange(items.map((item, i) => i === index ? { ...item, [field]: value } : item));
+  }
+
+  return (
+    <section className="editor-notes" aria-label={heading}>
+      <div className="pf-editor-subhead">
+        <h4>{heading}</h4>
+        <button type="button" className="pf-editor-button pf-editor-button--small"
+          onClick={() => onChange([...items, { title: "", detail: "" }])}>添加{noun}</button>
+      </div>
+      <p className="pf-editor-help">
+        {design ? "记录当时遇到的约束、选择这个方案的原因，以及需要承担的代价。" : "按模块介绍各自负责的业务、输入和输出。"}
+      </p>
+      {items.map((item, index) => (
+        <div className="editor-note" key={index} role="group" aria-label={`${noun} ${index + 1}`}>
+          <label className="pf-editor-label">{design ? "决策标题" : "模块名称"}
+            <input className="pf-editor-input" value={item.title}
+              onChange={(event) => changeItem(index, "title", event.target.value)} />
+          </label>
+          <label className="pf-editor-label">{design ? "决策说明" : "职责说明"}
+            <textarea className="pf-editor-input" rows={3} value={item.detail}
+              onChange={(event) => changeItem(index, "detail", event.target.value)} />
+          </label>
+          <button type="button" className="pf-editor-remove"
+            onClick={() => onChange(items.filter((_, i) => i !== index))}>移除{noun}</button>
+        </div>
+      ))}
+    </section>
+  );
 }
 
 export function AdminPage() {
@@ -228,6 +277,7 @@ export function AdminPage() {
     const project = current?.projects[index];
     if (!file || !project) return;
     try {
+      setSaveError("");
       const src = await fileAsDataUrl(file);
       setDraft((previous) => {
         if (!previous?.projects) return previous;
@@ -246,7 +296,7 @@ export function AdminPage() {
       });
       setSaved(false);
     } catch {
-      // 浏览器无法读取图片时保留当前草稿。
+      setSaveError("无法读取这张图片，请换用 PNG、JPEG 或 WebP 文件。");
     }
   }
 
@@ -282,7 +332,7 @@ export function AdminPage() {
   if (!authenticated) {
     return (
       <div className="pf pf-editor-auth studio-editor-auth flex min-h-[100dvh] items-center justify-center px-6">
-        <img className="studio-editor-scene" src={assetUrl("assets/observatory-walkway.webp")} alt="" />
+        <img className="studio-editor-scene" src={assetUrl("assets/gallery/atrium.webp")} alt="" />
         <form data-illuminate onSubmit={unlock} className="pf-editor-auth-card w-full max-w-md">
           <span className="editor-lock" aria-hidden="true" />
           <h1 className="pf-page-title mt-3">编辑入口</h1>
@@ -305,22 +355,178 @@ export function AdminPage() {
 
   return (
     <div className="pf studio-editor min-h-[100dvh] overflow-x-clip">
-      <SiteHeader identity={current.identity} workspace={current.workspace} />
+      <SiteHeader identity={current.identity} contact={current.contact} />
       <main className="pf-subpage-main">
         <div className="pf-container pf-page-intro">
           <div>
             <h1 className="pf-page-title">个人编辑台</h1>
-            <p className="pf-page-lede">编辑首页、项目和展厅顺序。保存后可在本机预览，导出 JSON 可同步到站点源码。</p>
-          </div>
-          <div className="pf-editor-actions">
-            <button type="button" className="pf-editor-button" onClick={save}>保存到本机</button>
-            <button type="button" className="pf-editor-button pf-editor-button--ghost" onClick={exportDraft}>导出文案 JSON</button>
-            {saved && <span className="pf-editor-state" role="status">已保存</span>}
+            <p className="pf-page-lede">保存后可在当前浏览器预览。发布前，请导出 JSON 并更新站点源码。</p>
           </div>
         </div>
-
-        {saveError && <p className="pf-container studio-editor-error" role="alert">{saveError}</p>}
         <section className="pf-editor-grid pf-container">
+          <article className="pf-editor-card pf-editor-card--wide">
+            <div className="pf-editor-card-head"><div><h2 className="pf-editor-card-title">项目管理 <span>{current.projects.length}</span></h2><p className="pf-editor-help">点开项目编辑详情。拖动左侧手柄或使用上下箭头调整展厅顺序。</p></div><button type="button" className="pf-editor-button" onClick={addProject}>新增项目</button></div>
+            <p className="sr-only" aria-live="polite">{announcement}</p>
+            <div className="project-sort">
+              <ol className="pf-editor-project-list">
+                {current.projects.map((project, index) => (
+                  <li key={index} data-sort-index={index}
+                    className={`pf-editor-project${drag?.to === index && drag.from !== index ? " project-sort-target" : ""}`}>
+                    <button type="button" className="project-sort-handle" tabIndex={-1}
+                      aria-label={`拖动 ${project.name || "未命名项目"}`}
+                      onPointerDown={(event) => {
+                        if (!event.isPrimary || event.button !== 0) return;
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        setDrag({ from: index, to: index });
+                      }}
+                      onPointerMove={(event) => {
+                        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                        const to = dropTarget(event);
+                        setDrag((active) => active && active.to !== to ? { ...active, to } : active);
+                      }}
+                      onPointerUp={(event) => {
+                        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                        const to = dropTarget(event);
+                        if (to !== null) moveProject(index, to);
+                        setDrag(null);
+                      }}
+                      onLostPointerCapture={() => setDrag(null)}>
+                      <span aria-hidden="true">⠿</span>
+                    </button>
+                    <h3>
+                      <button type="button" id={`project-toggle-${index}`} data-illuminate className="editor-project-toggle project-sort-name"
+                        aria-expanded={openProject === index} aria-controls={`project-fields-${index}`}
+                        onClick={(event) => {
+                          const toggle = event.currentTarget;
+                          setOpenProject(openProject === index ? null : index);
+                          requestAnimationFrame(() => toggle.scrollIntoView({ block: "nearest" }));
+                        }}>
+                        {project.cover ? <img src={assetUrl(project.cover)} alt="" loading="lazy" /> : <i className="editor-cover-blank" />}
+                        <span>
+                          <strong>{project.name || "未命名项目"}</strong>
+                          <small>{[project.year, project.category].filter(Boolean).join(" · ")}</small>
+                        </span>
+                        <b aria-hidden="true">{openProject === index ? "−" : "+"}</b>
+                      </button>
+                    </h3>
+                    <button type="button" disabled={index === 0} onClick={() => moveProject(index, index - 1)}
+                      aria-label={`上移 ${project.name || "未命名项目"}`}>↑</button>
+                    <button type="button" disabled={index === current.projects.length - 1} onClick={() => moveProject(index, index + 1)}
+                      aria-label={`下移 ${project.name || "未命名项目"}`}>↓</button>
+                    <div className="editor-row-body" id={`project-fields-${index}`} hidden={openProject !== index}>
+                      {openProject === index && (
+                        <div className="editor-project-fields">
+                          <div className="pf-editor-project-grid">
+                            <div>
+                              <label className="pf-editor-label" htmlFor={`project-${index}-name`}>项目名称</label>
+                              <input id={`project-${index}-name`} className="pf-editor-input" value={project.name} onChange={(event) => updateProject(index, { name: event.target.value })} />
+                              <label className="pf-editor-label">
+                                展厅分类
+                                <input className="pf-editor-input" value={project.category || ""} onChange={(event) => updateProject(index, { category: event.target.value })} />
+                              </label>
+                              <label className="pf-editor-label" htmlFor={`project-${index}-nameEn`}>英文名</label>
+                              <input id={`project-${index}-nameEn`} className="pf-editor-input" value={project.nameEn || ""} onChange={(event) => updateProject(index, { nameEn: event.target.value })} />
+                              <label className="pf-editor-label" htmlFor={`project-${index}-slug`}>项目网址标识（slug）</label>
+                              <input id={`project-${index}-slug`} className="pf-editor-input" value={project.slug} onChange={(event) => updateProject(index, { slug: event.target.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-") })} />
+                              <div className="pf-editor-inline-fields">
+                                <div>
+                                  <label className="pf-editor-label" htmlFor={`project-${index}-year`}>年份</label>
+                                  <input id={`project-${index}-year`} className="pf-editor-input" value={project.year || ""} onChange={(event) => updateProject(index, { year: event.target.value })} />
+                                </div>
+                                <div>
+                                  <label className="pf-editor-label" htmlFor={`project-${index}-stack`}>
+                                    技术栈（每行一个）
+                                  </label>
+                                  <textarea
+                                    id={`project-${index}-stack`}
+                                    className="pf-editor-input pf-editor-textarea pf-editor-textarea--tiny"
+                                    value={project.stack.join("\n")}
+                                    onChange={(event) => updateProject(index, { stack: event.target.value.split("\n") })}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                            <div>
+                              <label className="pf-editor-label" htmlFor={`project-${index}-pitch`}>项目简介</label>
+                              <textarea id={`project-${index}-pitch`} className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={project.pitch} onChange={(event) => updateProject(index, { pitch: event.target.value })} />
+                              <label className="pf-editor-label" htmlFor={`project-${index}-implementation`}>核心设计标题（用于项目详情与目录）</label>
+                              <textarea id={`project-${index}-implementation`} className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={project.implementation || ""} onChange={(event) => updateProject(index, { implementation: event.target.value })} />
+                              <label className="pf-editor-label" htmlFor={`project-${index}-problem`}>业务问题</label>
+                              <textarea id={`project-${index}-problem`} className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={project.problem || ""} onChange={(event) => updateProject(index, { problem: event.target.value })} />
+                              <label className="pf-editor-label" htmlFor={`project-${index}-role`}>我的角色</label>
+                              <textarea id={`project-${index}-role`} className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={project.role || ""} onChange={(event) => updateProject(index, { role: event.target.value })} />
+                              <label className="pf-editor-label" htmlFor={`project-${index}-highlights`}>
+                                验证与边界（每行一条）
+                              </label>
+                              <textarea
+                                id={`project-${index}-highlights`}
+                                className="pf-editor-input pf-editor-textarea pf-editor-textarea--short"
+                                value={project.highlights.join("\n")}
+                                onChange={(event) => updateProject(index, { highlights: event.target.value.split("\n") })}
+                              />
+                            </div>
+                          </div>
+                          <ProjectNotes kind="architecture" items={project.architecture}
+                            onChange={(architecture) => updateProject(index, { architecture })} />
+                          <ProjectNotes kind="decisions" items={project.decisions}
+                            onChange={(decisions) => updateProject(index, { decisions })} />
+                          <div className="pf-editor-image-row">
+                            <div className="pf-editor-image-preview">
+                              {project.cover ? <img src={assetUrl(project.cover)} alt="项目封面预览" /> : <span>暂无封面</span>}
+                            </div>
+                            <div className="pf-editor-image-controls">
+                              <label className="pf-editor-label" htmlFor={`project-${index}-cover`}>封面图片 URL 或本地路径</label>
+                              <input id={`project-${index}-cover`} className="pf-editor-input" value={project.cover || ""}
+                                onChange={(event) => updateProject(index, { cover: event.target.value })}
+                                placeholder="assets/projects/example/cover.jpg" />
+                              <label className="pf-editor-file">
+                                选择封面文件
+                                <input type="file" accept="image/*" onChange={(event) => void handleImage(index, event.target.files?.[0])} />
+                              </label>
+                            </div>
+                          </div>
+                          <div className="pf-editor-screenshots">
+                            <div className="pf-editor-subhead">
+                              <div>
+                                <h4>项目详情图片</h4>
+                              </div>
+                              <button type="button" className="pf-editor-button pf-editor-button--small" onClick={() => addScreenshot(index)}>添加图片</button>
+                            </div>
+                            {project.screenshots.map((screenshot, screenshotIndex) => (
+                              <div className="pf-editor-screenshot" key={screenshotIndex}>
+                                <div className="pf-editor-screenshot-preview">
+                                  {screenshot.src ? <img src={assetUrl(screenshot.src)} alt={screenshot.alt || "详情图预览"} /> : <span>空</span>}
+                                </div>
+                                <div className="pf-editor-screenshot-fields">
+                                  <input className="pf-editor-input" value={screenshot.src}
+                                    onChange={(event) => updateScreenshot(index, screenshotIndex, { src: event.target.value })}
+                                    aria-label="图片 URL 或相对路径" placeholder="图片 URL 或相对路径" />
+                                  <input className="pf-editor-input" value={screenshot.alt || ""}
+                                    onChange={(event) => updateScreenshot(index, screenshotIndex, { alt: event.target.value })}
+                                    aria-label="图片说明" placeholder="图片说明" />
+                                  <input className="pf-editor-input" value={screenshot.caption || ""}
+                                    onChange={(event) => updateScreenshot(index, screenshotIndex, { caption: event.target.value })}
+                                    aria-label="图注" placeholder="图注" />
+                                  <div className="pf-editor-screenshot-actions">
+                                    <label className="pf-editor-file">
+                                      选择文件
+                                      <input type="file" accept="image/*" onChange={(event) => void handleImage(index, event.target.files?.[0], screenshotIndex)} />
+                                    </label>
+                                    <button type="button" className="pf-editor-remove" onClick={() => removeScreenshot(index, screenshotIndex)}>移除图片</button>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          <button type="button" className="pf-editor-remove" onClick={() => removeProject(index)}>删除项目</button>
+                        </div>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </article>
           <article className="pf-editor-card" data-illuminate>
             <div className="pf-editor-card-head"><div><h2 className="pf-editor-card-title">首页首屏</h2></div></div>
             <label className="pf-editor-label" htmlFor="editor-headline">姓名下方的方向</label>
@@ -329,7 +535,7 @@ export function AdminPage() {
             <input id="editor-availability" className="pf-editor-input" value={current.identity.availability || ""} onChange={(event) => updateDraft({ identity: { availability: event.target.value } })} />
             <label className="pf-editor-label" htmlFor="editor-title">首屏标题</label>
             <textarea id="editor-title" className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={current.hero.title || ""} onChange={(event) => updateDraft({ hero: { title: event.target.value } })} />
-            <label className="pf-editor-label" htmlFor="editor-paragraphs">首屏介绍（每行一段）</label>
+            <label className="pf-editor-label" htmlFor="editor-paragraphs">个人介绍（每行一段，首段显示在首页，全文显示在经历与技能页）</label>
             <textarea id="editor-paragraphs" className="pf-editor-input pf-editor-textarea" value={(current.hero.paragraphs || []).join("\n")} onChange={(event) => updateDraft({ hero: { paragraphs: event.target.value.split("\n") } })} />
           </article>
 
@@ -342,195 +548,15 @@ export function AdminPage() {
             <label className="pf-editor-label" htmlFor="editor-topN">每日岗位上限</label>
             <input id="editor-topN" className="pf-editor-input" inputMode="numeric" value={radar.topN} onChange={(event) => { setRadar({ ...radar, topN: event.target.value }); setSaved(false); }} />
           </article>
-
-          <article className="pf-editor-card pf-editor-card--wide">
-            <div className="pf-editor-card-head"><div><h2 className="pf-editor-card-title">项目管理</h2><p className="pf-editor-help">可以修改文字、封面、详情图，新增项目或删除项目。图片会保存到当前浏览器草稿。</p></div><button type="button" className="pf-editor-button" onClick={addProject}>新增项目</button></div>
-            {current.projects.length > 1 && (
-              <section className="project-sort" aria-labelledby="project-sort-title">
-                <h3 id="project-sort-title">展示顺序</h3>
-                <p>拖动手柄，或使用上移和下移。保存后，首页和项目展厅会按这个顺序展示。</p>
-                <ol>
-                  {current.projects.map((project, index) => (
-                    <li key={project.slug} data-sort-index={index}
-                      className={drag?.to === index && drag.from !== index ? "project-sort-target" : undefined}>
-                      <button type="button" className="project-sort-handle" tabIndex={-1}
-                        aria-label={`拖动 ${project.name || "未命名项目"}`}
-                        onPointerDown={(event) => {
-                          if (!event.isPrimary || event.button !== 0) return;
-                          event.currentTarget.setPointerCapture(event.pointerId);
-                          setDrag({ from: index, to: index });
-                        }}
-                        onPointerMove={(event) => {
-                          if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-                          const to = dropTarget(event);
-                          setDrag((active) => active && active.to !== to ? { ...active, to } : active);
-                        }}
-                        onPointerUp={(event) => {
-                          if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-                          const to = dropTarget(event);
-                          if (to !== null) moveProject(index, to);
-                          setDrag(null);
-                        }}
-                        onLostPointerCapture={() => setDrag(null)}>
-                        <span aria-hidden="true">⠿</span>
-                      </button>
-                      <span className="project-sort-name">{project.name || "未命名项目"}</span>
-                      <button type="button" disabled={index === 0} onClick={() => moveProject(index, index - 1)}
-                        aria-label={`上移 ${project.name || "未命名项目"}`}>↑</button>
-                      <button type="button" disabled={index === current.projects.length - 1} onClick={() => moveProject(index, index + 1)}
-                        aria-label={`下移 ${project.name || "未命名项目"}`}>↓</button>
-                    </li>
-                  ))}
-                </ol>
-                <p className="sr-only" aria-live="polite">{announcement}</p>
-                <button type="button" className="pf-editor-button" onClick={save}>保存到本机</button>
-                {saved && <span className="project-sort-status" role="status">已保存</span>}
-              </section>
-            )}
-            <div className="pf-editor-project-list">
-              {current.projects.map((project, index) => (
-                <article className="pf-editor-project" key={index}>
-                  <h3>
-                    <button type="button" id={`project-toggle-${index}`} data-illuminate className="editor-project-toggle"
-                      aria-expanded={openProject === index} aria-controls={`project-fields-${index}`}
-                      onClick={() => setOpenProject((open) => open === index ? null : index)}>
-                      {project.cover ? <img src={assetUrl(project.cover)} alt="" loading="lazy" /> : <i className="editor-cover-blank" />}
-                      <span>
-                        <strong>{project.name || "未命名项目"}</strong>
-                        <small>{[project.year, project.category].filter(Boolean).join(" · ")}</small>
-                      </span>
-                      <b aria-hidden="true">{openProject === index ? "−" : "+"}</b>
-                    </button>
-                  </h3>
-                  <div id={`project-fields-${index}`} hidden={openProject !== index}>
-                    {openProject === index && (
-                      <div className="editor-project-fields">
-                        <div className="pf-editor-project-grid">
-                          <div>
-                            <label className="pf-editor-label" htmlFor={`project-${index}-name`}>项目名称</label>
-                            <input id={`project-${index}-name`} className="pf-editor-input" value={project.name} onChange={(event) => updateProject(index, { name: event.target.value })} />
-                            <label className="pf-editor-label">
-                              展厅分类
-                              <input className="pf-editor-input" value={project.category || ""} onChange={(event) => updateProject(index, { category: event.target.value })} />
-                            </label>
-                            <label className="pf-editor-label" htmlFor={`project-${index}-nameEn`}>英文名</label>
-                            <input id={`project-${index}-nameEn`} className="pf-editor-input" value={project.nameEn || ""} onChange={(event) => updateProject(index, { nameEn: event.target.value })} />
-                            <label className="pf-editor-label" htmlFor={`project-${index}-slug`}>slug</label>
-                            <input id={`project-${index}-slug`} className="pf-editor-input" value={project.slug} onChange={(event) => updateProject(index, { slug: event.target.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-") })} />
-                            <div className="pf-editor-inline-fields">
-                              <div>
-                                <label className="pf-editor-label" htmlFor={`project-${index}-year`}>年份</label>
-                                <input id={`project-${index}-year`} className="pf-editor-input" value={project.year || ""} onChange={(event) => updateProject(index, { year: event.target.value })} />
-                              </div>
-                              <div>
-                                <label className="pf-editor-label" htmlFor={`project-${index}-stack`}>
-                                  技术栈（每行一个）
-                                </label>
-                                <textarea
-                                  id={`project-${index}-stack`}
-                                  className="pf-editor-input pf-editor-textarea pf-editor-textarea--tiny"
-                                  value={project.stack.join("\n")}
-                                  onChange={(event) => updateProject(index, { stack: event.target.value.split("\n") })}
-                                />
-                              </div>
-                            </div>
-                          </div>
-                          <div>
-                            <label className="pf-editor-label" htmlFor={`project-${index}-pitch`}>项目一句话介绍</label>
-                            <textarea id={`project-${index}-pitch`} className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={project.pitch} onChange={(event) => updateProject(index, { pitch: event.target.value })} />
-                            <label className="pf-editor-label" htmlFor={`project-${index}-problem`}>项目背景</label>
-                            <textarea id={`project-${index}-problem`} className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={project.problem || ""} onChange={(event) => updateProject(index, { problem: event.target.value })} />
-                            <label className="pf-editor-label" htmlFor={`project-${index}-role`}>我的角色</label>
-                            <textarea id={`project-${index}-role`} className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={project.role || ""} onChange={(event) => updateProject(index, { role: event.target.value })} />
-                            <label className="pf-editor-label" htmlFor={`project-${index}-highlights`}>
-                              亮点（每行一个）
-                            </label>
-                            <textarea
-                              id={`project-${index}-highlights`}
-                              className="pf-editor-input pf-editor-textarea pf-editor-textarea--short"
-                              value={project.highlights.join("\n")}
-                              onChange={(event) => updateProject(index, { highlights: event.target.value.split("\n") })}
-                            />
-                          </div>
-                        </div>
-                        <section className="pf-editor-screenshots" aria-label="系统架构">
-                          <div className="pf-editor-subhead">
-                            <h4>系统架构</h4>
-                            <button className="pf-editor-button pf-editor-button--small" type="button" onClick={() =>
-                              updateProject(index, { architecture: [...(project.architecture || []), { title: "", detail: "" }] })}>添加模块</button>
-                          </div>
-                          {project.architecture?.map((part, partIndex) => (
-                            <div className="pf-editor-screenshot-fields" key={partIndex}>
-                              {(["title", "detail"] as const).map((field) => (
-                                <label key={field} className="pf-editor-label">{field === "title" ? "模块名称" : "职责说明"}
-                                  <input className="pf-editor-input" value={part[field]} onChange={(event) =>
-                                    updateProject(index, { architecture: project.architecture?.map((value, i) =>
-                                      i === partIndex ? { ...value, [field]: event.target.value } : value) })} />
-                                </label>
-                              ))}
-                              <button type="button" className="pf-editor-remove" onClick={() =>
-                                updateProject(index, { architecture: project.architecture?.filter((_, i) => i !== partIndex) })}>移除模块</button>
-                            </div>
-                          ))}
-                        </section>
-                        <div className="pf-editor-image-row">
-                          <div className="pf-editor-image-preview">
-                            {project.cover ? <img src={assetUrl(project.cover)} alt="项目封面预览" /> : <span>暂无封面</span>}
-                          </div>
-                          <div className="pf-editor-image-controls">
-                            <label className="pf-editor-label" htmlFor={`project-${index}-cover`}>封面图片 URL 或本地路径</label>
-                            <input id={`project-${index}-cover`} className="pf-editor-input" value={project.cover || ""}
-                              onChange={(event) => updateProject(index, { cover: event.target.value })}
-                              placeholder="assets/projects/example/cover.jpg" />
-                            <label className="pf-editor-file">
-                              选择封面文件
-                              <input type="file" accept="image/*" onChange={(event) => void handleImage(index, event.target.files?.[0])} />
-                            </label>
-                          </div>
-                        </div>
-                        <div className="pf-editor-screenshots">
-                          <div className="pf-editor-subhead">
-                            <div>
-                              <span className="pf-editor-project-index">CASE IMAGES</span>
-                              <h4>项目详情图片</h4>
-                            </div>
-                            <button type="button" className="pf-editor-button pf-editor-button--small" onClick={() => addScreenshot(index)}>添加图片</button>
-                          </div>
-                          {project.screenshots.map((screenshot, screenshotIndex) => (
-                            <div className="pf-editor-screenshot" key={screenshotIndex}>
-                              <div className="pf-editor-screenshot-preview">
-                                {screenshot.src ? <img src={assetUrl(screenshot.src)} alt={screenshot.alt || "详情图预览"} /> : <span>空</span>}
-                              </div>
-                              <div className="pf-editor-screenshot-fields">
-                                <input className="pf-editor-input" value={screenshot.src}
-                                  onChange={(event) => updateScreenshot(index, screenshotIndex, { src: event.target.value })}
-                                  aria-label="图片 URL 或相对路径" placeholder="图片 URL 或相对路径" />
-                                <input className="pf-editor-input" value={screenshot.alt || ""}
-                                  onChange={(event) => updateScreenshot(index, screenshotIndex, { alt: event.target.value })}
-                                  aria-label="图片说明" placeholder="图片说明" />
-                                <input className="pf-editor-input" value={screenshot.caption || ""}
-                                  onChange={(event) => updateScreenshot(index, screenshotIndex, { caption: event.target.value })}
-                                  aria-label="图注" placeholder="图注" />
-                                <div className="pf-editor-screenshot-actions">
-                                  <label className="pf-editor-file">
-                                    选择文件
-                                    <input type="file" accept="image/*" onChange={(event) => void handleImage(index, event.target.files?.[0], screenshotIndex)} />
-                                  </label>
-                                  <button type="button" className="pf-editor-remove" onClick={() => removeScreenshot(index, screenshotIndex)}>移除图片</button>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                        <button type="button" className="pf-editor-remove" onClick={() => removeProject(index)}>删除项目</button>
-                      </div>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </article>
         </section>
+        <div className="pf-container editor-save">
+          <div className="pf-editor-actions">
+            <button type="button" className="pf-editor-button" onClick={save}>保存到本机</button>
+            <button type="button" className="pf-editor-button pf-editor-button--ghost" onClick={exportDraft}>导出 JSON</button>
+            {saved && <span className="pf-editor-state" role="status">已保存</span>}
+          </div>
+          {saveError && <p className="studio-editor-error" role="alert">{saveError}</p>}
+        </div>
       </main>
     </div>
   );

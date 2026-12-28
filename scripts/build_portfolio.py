@@ -366,11 +366,16 @@ def build_projects(
             "nameEn": redact(raw.get("nameEn")),
             "year": redact(raw.get("year")),
             "pitch": redact(raw.get("pitch")),
+            "implementation": redact(raw.get("implementation")),
             "problem": redact(raw.get("problem")),
+            "usage": redact(raw.get("usage")),
             "role": redact(raw.get("role")),
             "category": redact(raw.get("category")),
+            "related": redact(raw.get("related")),
+            "contribution": redact(raw.get("contribution")),
             "architecture": build_project_notes(raw.get("architecture")),
             "decisions": build_project_notes(raw.get("decisions")),
+            "engineering": build_engineering_notes(raw.get("engineering")),
             "backend": build_project_notes(raw.get("backend")),
             "stack": clean_lines(raw.get("stack") or []),
             "highlights": clean_lines(raw.get("highlights") or []),
@@ -389,6 +394,21 @@ def build_projects(
         projects.append(project)
 
     return projects
+
+
+def build_engineering_notes(items: Any) -> list[dict[str, str]]:
+    notes = []
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        note = {key: redact(item.get(key)) for key in
+                ("track", "title", "mechanism", "tradeoff", "evidence")}
+        if all(note.values()) and note["track"] in {"后端开发", "Agent 开发"}:
+            for key in ("summary", "question", "stage"):
+                if text := redact(item.get(key)):
+                    note[key] = text
+            notes.append(note)
+    return notes
 
 
 def build_project_notes(items: Any) -> list[dict[str, str]]:
@@ -484,6 +504,7 @@ def build_portfolio(
             {
                 "topic": redact(entry.get("topic")),
                 "title": redact(entry.get("title")),
+                "engineeringTitle": redact(entry.get("engineeringTitle")),
                 "scenario": redact(entry.get("scenario")),
                 "steps": clean_lines(entry.get("steps") or []),
                 "projectSlug": entry.get("projectSlug") if entry.get("projectSlug") in slugs else "",

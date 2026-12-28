@@ -6,7 +6,7 @@ import { RadarSurface } from "./RadarSurface";
 
 const TITLES: Record<string, string> = {
   "/today": "今日岗位 · 求职雷达",
-  "/ask": "问一问 · 求职雷达",
+  "/ask": "私人问答 · 求职雷达",
   "/settings": "设置 · 求职雷达",
 };
 

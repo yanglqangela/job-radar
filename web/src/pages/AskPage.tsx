@@ -105,9 +105,9 @@ export function AskPage() {
     <div className="radar-ask">
       <div className="radar-heading">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight">问一问</h1>
+          <h1 className="text-lg font-semibold tracking-tight">私人问答</h1>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            基于你的项目、简历和最近岗位作答
+            对照简历和近期岗位，准备投递和面试
           </p>
         </div>
         {messages.length > 0 && (
@@ -119,24 +119,24 @@ export function AskPage() {
 
       {!hasKey && (
         <div className="radar-notice">
-          还没有配置模型 API Key。
+          请先配置模型 API Key。
           <Link to="/settings" className="ml-1 font-medium underline">
-            去设置
+            打开设置
           </Link>
         </div>
       )}
 
-      <div className="radar-thread space-y-4">
+      <div className="radar-thread space-y-4" aria-label="私人对话记录">
         {messages.length === 0 && (
           <div className="radar-prompts">
             <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-              推荐问题
+              想从哪里开始？
             </p>
             <div className="radar-prompt-grid">
               {SUGGESTED_QUESTIONS.map((q) => (
                 <button
                   key={q}
-                  className="rounded-full border bg-white px-3 py-1.5 text-xs text-slate-600 transition hover:border-brand-300 hover:text-brand-600 dark:bg-slate-900 dark:text-slate-300"
+                  data-illuminate
                   onClick={() => send(q)}
                 >
                   {q}
@@ -195,12 +195,12 @@ export function AskPage() {
           <textarea
             className="max-h-32 min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2 text-[14px] outline-none"
             rows={1}
-            aria-label="向私人问答提问" placeholder={hasKey ? "问点什么…" : "请先配置 API Key"}
+            aria-label="向私人问答提问" placeholder={hasKey ? "例如，面试时怎么介绍这个项目？" : "请先配置 API Key"}
             value={input}
             disabled={!hasKey}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) {
                 e.preventDefault();
                 send(input);
               }

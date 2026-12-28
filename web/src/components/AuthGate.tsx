@@ -48,14 +48,14 @@ export function AuthGate() {
       </header>
       <main className="radar-gate-grid">
         <div className="radar-gate-visual">
-          <RadarInstrument />
           <h1>求职雷达</h1>
-          <p>岗位日报 · 简历匹配 · 私人项目问答</p>
+          <p>岗位日报 · 简历匹配 · 私人问答</p>
+          <RadarInstrument />
         </div>
         <section className="radar-panel radar-gate-panel" data-illuminate>
           <h2>{secure ? "解锁工作台" : "工作台需要 HTTPS"}</h2>
           {secure ? <>
-            <p className="radar-caption">使用站点密码，在当前浏览器解密岗位和知识库。</p>
+            <p className="radar-caption">输入站点密码，在浏览器中解密岗位和简历。</p>
             <form onSubmit={handleSubmit} className="radar-gate-form">
               <label htmlFor="radar-password">站点密码</label>
               <input id="radar-password" className="input" type="password" autoComplete="current-password"
@@ -68,7 +68,7 @@ export function AuthGate() {
                 {busy || loading ? "解锁中…" : "解锁"} <span aria-hidden="true">→</span>
               </button>
             </form>
-            <p className="radar-note">启用本机记忆后，浏览器会保存派生密钥，供下次免密打开。</p>
+            <p className="radar-note">勾选后，浏览器会保存派生密钥，下次可免密打开。请仅在私人设备开启。</p>
             {meta && <div className="radar-sync">
               <span>{meta.lastRunAt ? `更新于 ${relativeTime(meta.lastRunAt)}` : "尚无更新记录"}</span>
               <strong>新增 {meta.newJobs} 条</strong>

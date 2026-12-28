@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { Markdown } from "../components/Markdown";
 import { SiteHeader } from "../components/portfolio/SiteHeader";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { AGENT_SERVER_URL, isMirrorHost } from "../lib/agent";
-import { assetUrl, cssAssetUrl } from "../lib/portfolio";
+import { assetUrl, cssAssetUrl, loadPortfolio } from "../lib/portfolio";
+import type { PortfolioData } from "../types.portfolio";
 import "../agent-studio.css";
 
 type AgentSource = { id: number; title: string };
@@ -25,10 +26,10 @@ type AgentResponse = {
 };
 
 const SAMPLES = [
-  "OfferPilot 为什么用 Java 和 Python 两套服务？",
-  "DO&SH 海外站的后台能做什么？",
-  "算力换股的调研流程是怎样的？",
-  "你最熟悉的技术栈是什么？",
+  { topic: "职航 OfferPilot", question: "Java 和 Python 各负责哪些业务？" },
+  { topic: "DO&SH 海外站", question: "两个品牌如何共用一套后台？" },
+  { topic: "算力换股", question: "如何核对报告里的数据来源？" },
+  { topic: "知行编程", question: "如何控制考试中的 AI 辅导范围？" },
 ];
 const MAX_INPUT = 500;
 
@@ -49,6 +50,7 @@ export function AgentPage() {
   const mirror = isMirrorHost();
   const localPreview = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
   const reduced = usePrefersReducedMotion();
+  const [portfolio, setPortfolio] = useState<PortfolioData | null>(null);
   const [messages, setMessages] = useState<AgentMessage[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -58,34 +60,26 @@ export function AgentPage() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
+    let active = true;
     window.scrollTo(0, 0);
-    return () => requestRef.current?.abort();
+    loadPortfolio().then((data) => { if (active) setPortfolio(data); });
+    return () => {
+      active = false;
+      requestRef.current?.abort();
+    };
   }, []);
 
   useEffect(() => {
     const log = logRef.current;
     if (log && messages.length) {
-      log.scrollTo({ top: log.scrollHeight, behavior: reduced ? "auto" : "smooth" });
+      const latest = log.lastElementChild;
+      // Keep the start of longer answers visible.
+      const top = latest && latest.clientHeight > log.clientHeight
+        ? latest.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 12
+        : log.scrollHeight;
+      log.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
     }
   }, [messages, busy, reduced]);
-
-  function illuminate(event: PointerEvent<HTMLElement>) {
-    if (reduced || event.pointerType !== "mouse") return;
-    const panel = event.currentTarget;
-    const bounds = panel.getBoundingClientRect();
-    const x = event.clientX - bounds.left;
-    const y = event.clientY - bounds.top;
-    panel.style.setProperty("--studio-x", `${x}px`);
-    panel.style.setProperty("--studio-y", `${y}px`);
-    panel.style.setProperty("--studio-drift-x", `${(x / bounds.width - .5) * 14}px`);
-    panel.style.setProperty("--studio-drift-y", `${(y / bounds.height - .5) * 8}px`);
-  }
-
-  function clearLight(event: PointerEvent<HTMLElement>) {
-    const style = event.currentTarget.style;
-    style.removeProperty("--studio-drift-x");
-    style.removeProperty("--studio-drift-y");
-  }
 
   async function send(text: string) {
     const message = text.trim().slice(0, MAX_INPUT);
@@ -143,19 +137,17 @@ export function AgentPage() {
 
   return (
     <div className="agent-studio">
-      <SiteHeader identity={{ name: "杨李清", headlineEn: "Public Agent" }} />
+      <SiteHeader identity={portfolio?.identity || { name: "杨李清" }} contact={portfolio?.contact} />
       <main className="studio-layout">
-        <aside className="studio-guide" onPointerMove={illuminate} onPointerLeave={clearLight}
-          style={{ "--studio-panorama": cssAssetUrl("assets/observatory-walkway.webp") } as CSSProperties}>
+        <aside className="studio-guide" data-illuminate data-tilt
+          style={{ "--studio-panorama": cssAssetUrl("assets/gallery/atrium.webp") } as CSSProperties}>
           <div className="studio-guide-copy">
             <p className="studio-scope"><span aria-hidden="true" />公开知识库</p>
             <h1>问 <em>Agent</em></h1>
-            <p>和杨李清的知识库聊聊项目架构、技术取舍和工作经历。</p>
+            <p>和杨李清的项目助手聊聊业务需求、系统架构和技术取舍。</p>
           </div>
           <div className="studio-model" aria-hidden="true">
-            <div className="studio-orbit" />
-            <div className="studio-pedestal" />
-            <img src={assetUrl("assets/studio-guide.webp")} alt="" fetchPriority="high" />
+            <img src={assetUrl("assets/studio-guide.webp")} alt="" fetchpriority="high" />
           </div>
           <div className="studio-guide-foot">
             <Link to="/projects">浏览项目展厅 <span aria-hidden="true">↗</span></Link>
@@ -176,14 +168,13 @@ export function AgentPage() {
             </header>
             {!messages.length ? (
               <div className="studio-welcome">
-                <h3>你想了解哪个项目？</h3>
-                <p>从一个具体问题开始，也可以直接在下方输入。</p>
+                <h3>想先聊哪个项目？</h3>
+                <p>选择一个问题开始对话，也可以直接提问。</p>
                 <div className="studio-questions" aria-label="推荐问题">
-                  {SAMPLES.map((sample) => (
-                    <button key={sample} type="button" className="studio-question"
-                      onPointerMove={illuminate} onPointerLeave={clearLight}
-                      onClick={() => void send(sample)}>
-                      <span>{sample}</span><i aria-hidden="true">↗</i>
+                  {SAMPLES.map(({ topic, question }) => (
+                    <button key={topic} type="button" className="studio-question" data-illuminate
+                      onClick={() => void send(`${topic}，${question}`)}>
+                      <span><strong>{topic}</strong>{question}</span><i aria-hidden="true">↗</i>
                     </button>
                   ))}
                 </div>

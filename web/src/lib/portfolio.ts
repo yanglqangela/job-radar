@@ -33,12 +33,15 @@ export function applyDraft(data: PortfolioData, draft: PortfolioDraft | null): P
   const known = new Set(Array.isArray(draft.projectBaseSlugs)
     ? draft.projectBaseSlugs : ["lq-agent", "kb-agent", "job-radar", "dosh-global", "cpi"]);
   const published = new Map(data.projects.map((project) => [project.slug, project]));
-  const edited = draftProjects?.map((project) => {
+  const edited = draftProjects?.filter(project => project.slug !== "job-radar" || published.has("job-radar")).map((project) => {
     known.add(project.slug);
     const base = published.get(project.slug);
-    const screenshots = !draft.projectBaseSlugs && project.slug === "cpi" && !project.screenshots?.length
+    const outdated = project.slug === "dohx-main" && project.screenshots?.some(shot =>
+      /^assets\/projects\/dohx-main\/(start|timeline)\.webp$/.test(shot.src));
+    const screenshots = outdated || (!draft.projectBaseSlugs && project.slug === "cpi" && !project.screenshots?.length)
       ? base?.screenshots : project.screenshots;
-    return { ...base, ...project, screenshots: screenshots ?? [] };
+    // The editor does not edit links. An older draft may still contain private repository URLs.
+    return { ...base, ...project, engineering: base?.engineering, links: base?.links ?? [], screenshots: screenshots ?? [] };
   });
   return {
     ...data,

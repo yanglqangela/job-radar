@@ -1,19 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { agentHref, workspaceHref } from "../../lib/agent";
+import { ArrowUpRight, Github, Menu, MessagesSquare, X } from "lucide-react";
+import { agentHref, isMirrorHost } from "../../lib/agent";
 import type { PortfolioData } from "../../types.portfolio";
 
 const pages = [
   ["/projects", "项目展厅"],
   ["/practices", "工程实践"],
   ["/about", "经历与技能"],
-  ["/edit", "编辑入口"],
 ] as const;
 
-export function SiteHeader({ identity, workspace }: {
+export function SiteHeader({ identity, contact, children }: {
   identity: PortfolioData["identity"];
-  workspace?: PortfolioData["workspace"];
+  contact?: PortfolioData["contact"];
+  children?: ReactNode;
 }) {
+  const github = contact?.links.find(({ url }) => /^https:\/\/github\.com\/[\w-]+\/?$/i.test(url));
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
@@ -37,16 +39,29 @@ export function SiteHeader({ identity, workspace }: {
   }, [open]);
 
   return (
-    <header className="site-mast" ref={header}>
+    <header className="site-mast" ref={header} onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}>
       <div className="site-mast-inner">
-        <Link className="site-signature" to="/"><i aria-hidden="true" />{identity.name}</Link>
+        <Link className="site-signature" to="/" onClick={() => {
+          setOpen(false);
+          if (pathname === "/") window.scrollTo({ top: 0, behavior: "instant" });
+        }}><i aria-hidden="true" />{identity.name}</Link>
+        {github && <a className="site-github" href={github.url} target="_blank" rel="noreferrer"
+          aria-label={`${identity.name}的 GitHub 主页`} onClick={() => setOpen(false)}>
+          <Github size={16} aria-hidden="true" /> GitHub <ArrowUpRight size={14} aria-hidden="true" />
+        </a>}
+        {children}
         <button ref={toggle} className="site-menu-toggle" type="button" aria-expanded={open}
-          aria-controls="site-navigation" onClick={() => setOpen(!open)}>导航 <span aria-hidden="true">{open ? "−" : "+"}</span></button>
+          aria-controls="site-navigation" onClick={() => setOpen(!open)}>导航
+          {open ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}
+        </button>
         <nav id="site-navigation" className="site-menu" data-open={open} aria-label="页面导航" onClick={() => setOpen(false)}>
           {pages.map(([to, label]) => <Link key={to} to={to}
             aria-current={pathname === to || (to === "/projects" && pathname.startsWith("/project/")) ? "page" : undefined}>{label}</Link>)}
-          <a className="site-agent-link" href={agentHref()} aria-current={pathname === "/agent" ? "page" : undefined}>问 Agent <span aria-hidden="true">↗</span></a>
-          <a href={workspaceHref()}>{workspace?.label || "求职工作台"}</a>
+          <a className="site-agent-link" href={agentHref()} aria-current={pathname === "/agent" ? "page" : undefined}>
+            <MessagesSquare size={17} aria-hidden="true" /> 问 Agent {isMirrorHost() && <ArrowUpRight size={14} aria-hidden="true" />}
+          </a>
         </nav>
       </div>
     </header>

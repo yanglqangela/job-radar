@@ -12,22 +12,19 @@ export function TimelineSection({ data }: { data: PortfolioData }) {
       <ol className="pf-timeline">
         {timeline.items.map((item, index) => {
           const tags = (item.tags || []).filter((tag) => !item.role?.includes(tag));
-          const year = item.period?.match(/\d{4}/)?.[0] || "—";
           return (
             <li key={`${item.org}-${item.role}-${item.period}-${index}`} className="pf-entry" data-illuminate>
               <div className="pf-entry-date">
-                <span className="pf-entry-year">{year}</span>
-                <span className="pf-entry-period">{item.period}</span>
                 <span className="pf-entry-kind">
                   {item.kind === "work" ? "工作" : "教育"}
                 </span>
+                <span className="pf-entry-period">{item.period}</span>
               </div>
 
               <div>
                 <h3 className="pf-entry-org">{item.org}</h3>
                 <p className="pf-entry-role">
-                  {item.role}
-                  {item.location ? `，${item.location}` : ""}
+                  {[item.role, item.location].filter(Boolean).join(" · ")}
                 </p>
 
                 {item.bullets.length > 0 && (
@@ -38,7 +35,7 @@ export function TimelineSection({ data }: { data: PortfolioData }) {
                   </ul>
                 )}
 
-                {tags.length > 0 && <p className="pf-entry-tags">{tags.join("、")}</p>}
+                {tags.length > 0 && <p className="pf-entry-tags">{tags.map((tag) => <span key={tag}>{tag}</span>)}</p>}
               </div>
             </li>
           );

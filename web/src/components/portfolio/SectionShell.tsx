@@ -7,7 +7,7 @@ export function SectionShell({ id, title, tone = "paper", children }: {
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={`profile-section profile-section--${tone}`} aria-labelledby={`${id}-title`}>
+    <section id={id} tabIndex={-1} className={`profile-section profile-section--${tone}`} aria-labelledby={`${id}-title`}>
       <div className="profile-section-inner">
         <h2 id={`${id}-title`}>{title}</h2>
         <div className="profile-section-body">{children}</div>

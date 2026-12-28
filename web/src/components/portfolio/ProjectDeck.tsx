@@ -1,41 +1,41 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ArrowLeft, ArrowRight, ArrowUpRight, GripHorizontal, UserRound } from "lucide-react";
 import { assetUrl } from "../../lib/portfolio";
 import type { PortfolioProject } from "../../types.portfolio";
+import { exhibitTitle, studyFor } from "../../lib/exhibits";
+import { casePath, galleryPath } from "../../lib/galleryNavigation";
 
-// These three published covers have companion objects in the gallery. An edited cover is exhibited as supplied.
-const studies = new Map([
-  ["assets/projects/lq-agent/cover.jpg", "assets/gallery/workflow.webp"],
-  ["assets/projects/kb-agent/cover.jpg", "assets/gallery/index-lens.webp"],
-  ["assets/projects/job-radar/cover.jpg", "assets/gallery/radar.webp"],
-]);
-
-function ProjectCard({ project, active, index }: { project: PortfolioProject; active: boolean; index: number }) {
+function ProjectCard({ project, active, index, category }: {
+  project: PortfolioProject; active: boolean; index: number; category: string;
+}) {
   const [failed, setFailed] = useState<string[]>([]);
   const [ratio, setRatio] = useState(1.5);
   const cover = project.cover || "";
-  const study = studies.get(cover);
+  const study = studyFor(project);
   const image = [study, cover].find((src) => src && !failed.includes(src));
   const isObject = !!image && image === study;
-  const alias = project.nameEn?.trim();
-  const name = alias ? project.name.replace(alias, "").replace(/^[\s·|/—–-]+|[\s·|/—–-]+$/g, "") || project.name : project.name;
+  const [name, alias] = exhibitTitle(project);
   const kind = isObject ? "object" : "print";
 
   return (
-    <Link to={`/project/${project.slug}`} className="work-card gallery-width" aria-label={`查看${project.name}案例`}
+    <Link to={casePath(project.slug, category)} className="work-card gallery-width" aria-label={`查看${project.name}案例`}
       tabIndex={active ? 0 : -1} draggable={false}>
       <div className="work-card-body">
         <p className="work-metadata">
           {project.category && <span>{project.category}</span>}{project.year && <time>{project.year}</time>}
         </p>
         <h2 aria-label={project.name} data-long={name.length > 8 || undefined}>
-          <span>{name}</span>{alias && alias !== name && <em lang="en">{alias}</em>}
+          <span>{name}</span>{alias && alias !== name && <em lang={alias === project.nameEn ? "en" : "zh"}>{alias}</em>}
         </h2>
         <p className="work-pitch">{project.pitch}</p>
-        {project.stack.length > 0 && <ul className="work-tools" aria-label="技术栈">
-          {project.stack.slice(0, 3).map((tag) => <li key={tag}>{tag}</li>)}
-        </ul>}
-        <span className="work-entry">查看案例 <span className="gallery-arrow" aria-hidden="true" /></span>
+        {project.contribution && <p className="work-credit">
+          <UserRound size={15} aria-hidden="true" /><span className="sr-only">我的分工</span>{project.contribution}
+        </p>}
+        {project.stack.length > 0 ? <ul className="work-tools" aria-label="核心技术栈">
+          {project.stack.slice(0, 4).map((tag) => <li key={tag}>{tag}</li>)}
+        </ul> : project.implementation && <p className="work-implementation">{project.implementation}</p>}
+        <span className="work-entry">阅读案例 <ArrowUpRight size={18} aria-hidden="true" /></span>
       </div>
       <div className="work-card-object" data-kind={kind} style={{ "--art-ratio": isObject ? 1.25 : ratio } as CSSProperties}>
         <div className="work-shadow" aria-hidden="true" />
@@ -43,7 +43,7 @@ function ProjectCard({ project, active, index }: { project: PortfolioProject; ac
           <div className="gallery-art" data-loupe={active && image ? "" : undefined}>
             {image ? <>
               <img className="gallery-original" src={assetUrl(image)} alt="" draggable={false}
-                decoding="async" loading={index > 1 ? "lazy" : "eager"} fetchPriority={index === 0 ? "high" : "auto"}
+                decoding="async" loading={active || index <= 1 ? "eager" : "lazy"} fetchpriority={active ? "high" : "auto"}
                 onLoad={(event) => { const img = event.currentTarget; if (img.naturalHeight) setRatio(img.naturalWidth / img.naturalHeight); }}
                 onError={() => setFailed((prev) => [...prev, image])} />
               {active && <>
@@ -64,11 +64,16 @@ function ProjectCard({ project, active, index }: { project: PortfolioProject; ac
 
 type Drag = { id: number; startX: number; startLeft: number; index: number; lastX: number; lastTime: number; speed: number; moved: boolean };
 
-export function ProjectDeck({ projects, onTravel }: { projects: PortfolioProject[]; onTravel: (progress: number) => void }) {
+export function ProjectDeck({ projects, category, onTravel }: {
+  projects: PortfolioProject[]; category: string; onTravel: (progress: number) => void;
+}) {
   const track = useRef<HTMLDivElement>(null);
   const film = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
-  const current = useRef(0);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const slug = new URLSearchParams(location.search).get("project");
+  const active = Math.max(0, projects.findIndex((project) => project.slug === slug));
+  const current = useRef(active);
   const destination = useRef<number | null>(null);
   const drag = useRef<Drag | null>(null);
   const skipClick = useRef(false);
@@ -82,13 +87,17 @@ export function ProjectDeck({ projects, onTravel }: { projects: PortfolioProject
     onTravel(count > 1 ? position / (count - 1) : 0);
     if (destination.current !== null && Math.abs(destination.current - position) < .002) destination.current = null;
     const index = Math.round(position);
-    if (current.current !== index) { current.current = index; setActive(index); }
-  }, [count, onTravel]);
+    if (current.current !== index) {
+      current.current = index;
+      navigate(galleryPath(projects[index].slug, category), { replace: true, preventScrollReset: true });
+    }
+  }, [category, count, navigate, onTravel, projects]);
 
   useLayoutEffect(() => {
     const el = track.current;
     if (!el) { onTravel(0); return; }
     let width = el.clientWidth;
+    el.scrollLeft = current.current * width;
     let frame = 0;
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(() => { frame = 0; readPosition(); });
@@ -106,6 +115,21 @@ export function ProjectDeck({ projects, onTravel }: { projects: PortfolioProject
     observer.observe(el);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); el.removeEventListener("scroll", onScroll); };
   }, [onTravel, readPosition]);
+
+  useLayoutEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    // URL changes via Back or a shared link should reposition the deck, not interrupt a drag.
+    if (current.current !== active) {
+      current.current = active;
+      destination.current = null;
+      el.scrollLeft = active * el.clientWidth;
+      readPosition();
+    }
+    if (location.state?.restoreProject && projects[active].slug === slug) {
+      el.querySelector<HTMLAnchorElement>(".work-card[tabindex='0']")?.focus({ preventScroll: true });
+    }
+  }, [active, location.state, projects, readPosition, slug]);
 
   useEffect(() => {
     const rail = film.current;
@@ -195,33 +219,34 @@ export function ProjectDeck({ projects, onTravel }: { projects: PortfolioProject
         }}>
         {projects.map((project, index) => (
           <div className="gallery-bay" key={project.slug} aria-hidden={active !== index} style={{ "--bay": index } as CSSProperties}>
-            <ProjectCard project={project} active={active === index} index={index} />
+            <ProjectCard project={project} active={active === index} index={index} category={category} />
           </div>
         ))}
       </div>
-      <div className="gallery-console gallery-width">
+      <div className="gallery-console gallery-width" data-single={count === 1}>
         <div className="gallery-position" role="status" aria-live="polite" aria-atomic="true">
           <span className="sr-only">第 {active + 1} 件，共 {count} 件展品</span>
           <span aria-hidden="true"><b>{String(active + 1).padStart(2, "0")}</b> / {String(count).padStart(2, "0")}</span>
         </div>
         <div className="gallery-film" ref={film} role="group" aria-label="展品索引">
           {projects.map((project, index) => {
-            const thumb = project.cover && (studies.get(project.cover) || project.cover);
+            const thumb = studyFor(project, true) || project.cover;
+            const [title] = exhibitTitle(project);
             return <button key={project.slug} type="button" aria-label={`浏览${project.name}`} title={project.name}
               aria-pressed={index === active} onClick={() => go(index)}>
-              <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+              <span className="gallery-film-title" aria-hidden="true">{title}</span>
               {thumb && <img src={assetUrl(thumb)} alt="" draggable={false} loading="lazy"
                 onError={(event) => { event.currentTarget.hidden = true; }} />}
             </button>;
           })}
         </div>
         <div className="gallery-controls">
-          <span>拖动浏览</span>
+          <span><GripHorizontal size={14} aria-hidden="true" /> 拖动浏览</span>
           <button type="button" disabled={active === 0} aria-label="上一个项目" onClick={() => go((destination.current ?? current.current) - 1)}>
-            <i className="gallery-arrow" aria-hidden="true" />
+            <ArrowLeft size={19} aria-hidden="true" />
           </button>
           <button type="button" disabled={active === count - 1} aria-label="下一个项目" onClick={() => go((destination.current ?? current.current) + 1)}>
-            <i className="gallery-arrow" aria-hidden="true" />
+            <ArrowRight size={19} aria-hidden="true" />
           </button>
         </div>
       </div>

@@ -15,6 +15,17 @@ export type PortfolioDecision = {
   detail: string;
 };
 
+export type EngineeringNote = {
+  track: "后端开发" | "Agent 开发";
+  question?: string;
+  stage?: string;
+  summary?: string;
+  title: string;
+  mechanism: string;
+  tradeoff: string;
+  evidence: string;
+};
+
 export type PortfolioBackendFeature = {
   title: string;
   detail: string;
@@ -28,15 +39,20 @@ export type PortfolioScreenshot = {
 
 export type PortfolioProject = {
   slug: string;
+  related?: string;
+  contribution?: string;
   category?: string;
   architecture?: PortfolioDecision[];
   name: string;
   nameEn?: string;
   year?: string;
   pitch: string;
+  implementation?: string;
   problem?: string;
+  usage?: string;
   role?: string;
   decisions: PortfolioDecision[];
+  engineering?: EngineeringNote[];
   backend?: PortfolioBackendFeature[];
   stack: string[];
   highlights: string[];
@@ -79,6 +95,7 @@ export type PortfolioData = {
   practices?: Array<{
     topic: string;
     title: string;
+    engineeringTitle?: string;
     scenario: string;
     steps: string[];
     projectSlug: string;
@@ -99,6 +116,7 @@ export type PortfolioData = {
     links: PortfolioLink[];
   };
   hero: {
+    featured?: Array<{ slug: string; label: string; focus: string; lines: string[] }>;
     eyebrow?: string;
     title?: string;
     subtitleEn?: string;

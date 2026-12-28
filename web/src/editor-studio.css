@@ -1,0 +1,130 @@
+.pf.studio-editor, .pf.studio-editor-auth {
+  --editor-gold: #eed2aa;
+  --editor-line: #8fbcb83b;
+  background: radial-gradient(ellipse at 18% 4%, #14333988, transparent 46rem), #081118;
+}
+.pf.studio-editor-auth { position: relative; padding: 1.25rem; }
+.pf.studio-editor-auth .studio-editor-scene { opacity: .72; object-position: 48% center; }
+.pf.studio-editor-auth .pf-editor-auth-card, .pf.studio-editor .pf-editor-card {
+  background: linear-gradient(138deg, #162933f7, #0e1c26fa);
+  border: 1px solid var(--editor-line);
+  border-radius: 19px;
+  box-shadow: 0 20px 60px #02090d30;
+}
+.pf.studio-editor-auth .pf-editor-auth-card { padding: clamp(1.3rem, 4.5vw, 2.7rem); }
+.pf.studio-editor .pf-page-intro { padding-block: clamp(1.6rem, 4vw, 3.7rem) 1.65rem; }
+.pf.studio-editor .pf-page-title { font-size: clamp(2rem, 3.5vw, 3.3rem); }
+.pf.studio-editor .pf-editor-grid { padding-bottom: 1.5rem; grid-auto-columns: minmax(0, 1fr); }
+.pf.studio-editor .pf-editor-card { padding: clamp(1.1rem, 2.2vw, 2rem); }
+.pf.studio-editor .pf-editor-card-title { font-size: 1.34rem; color: #f8f3ec; }
+.pf.studio-editor .pf-editor-card-title span { color: var(--editor-gold); margin-left: .35rem; font-size: .98rem; font-weight: 500; }
+.pf.studio-editor .pf-editor-help { margin-top: .35rem; font-size: .88rem; }
+.pf.studio-editor .pf-editor-card-head { gap: .6rem; }
+.pf.studio-editor .pf-editor-card-head :is(a,button) { flex-shrink: 0; }
+.pf.studio-editor .project-sort { margin: 0; padding: 0; border: 0; background: none; }
+.pf.studio-editor .project-sort ol { margin: 0; gap: .6rem; }
+.pf.studio-editor .project-sort li {
+  border-radius: 12px;
+  background: #0a161e99;
+  gap: 0 .3rem;
+  padding: .24rem;
+  align-items: center;
+  scroll-margin-block: 6rem;
+}
+.pf.studio-editor .project-sort li.project-sort-target { border-color: #94d6c8; background: #194240; }
+.pf.studio-editor .project-sort li > button { color: #add9ce; }
+.pf.studio-editor .project-sort li > button:disabled { opacity: .35; }
+.studio-editor .project-sort .editor-project-toggle {
+  inline-size: 100%;
+  scroll-margin-block: 6rem;
+  block-size: auto;
+  padding: .45rem .7rem;
+  grid-template-columns: 82px minmax(0,1fr) 22px;
+  gap: .85rem;
+  border-radius: 9px;
+}
+.studio-editor .editor-project-toggle > img { width: 82px; height: 53px; border-radius: 6px; }
+.studio-editor .editor-project-toggle strong { font-size: 1rem; line-height: 1.45; }
+.studio-editor .editor-project-toggle small { color: #b3c7c9; font-size: .81rem; font-weight: 400; }
+.studio-editor .editor-project-toggle[aria-expanded=true] { background: #193338; }
+.editor-row-body { grid-column: 1 / -1; min-width: 0; }
+.studio-editor .editor-project-fields { padding: 0 clamp(.7rem, 1.5vw, 1.5rem) .9rem; margin-top: .35rem; }
+.studio-editor .editor-project-fields :is(div,label,section) { min-width: 0; }
+.pf.studio-editor .editor-row-body button { inline-size: auto; block-size: auto; font-size: .87rem; min-height: 40px; }
+.pf.studio-editor .editor-row-body .pf-editor-remove { padding: .45rem; color: #f5ac9f; }
+.pf.studio-editor .editor-row-body .pf-editor-remove:hover { color: #ffcabd; background: #efaa8a12; }
+.pf:is(.studio-editor,.studio-editor-auth) .pf-editor-label { font-size: .88rem; color: #c7d8d8; }
+.pf:is(.studio-editor,.studio-editor-auth) .pf-editor-input {
+  padding: .69rem .8rem;
+  border-radius: 9px;
+  min-width: 0;
+  line-height: 1.62;
+  scroll-margin-block: 7rem;
+  background: #08141b;
+}
+.studio-editor .pf-editor-label > .pf-editor-input { margin-top: .45rem; }
+.pf:is(.studio-editor,.studio-editor-auth) .pf-editor-button { border-radius: 9px; }
+.studio-editor .pf-editor-project-grid { margin-top: .3rem; gap: 1.4rem; }
+.studio-editor .pf-editor-inline-fields { grid-template-columns: minmax(0, .65fr) minmax(0, 1.45fr); }
+.studio-editor .editor-notes, .studio-editor .pf-editor-screenshots, .studio-editor .pf-editor-image-row {
+  border-top: 1px solid var(--editor-line);
+  padding-top: 1.25rem;
+  margin-top: 1.6rem;
+}
+.studio-editor .pf-editor-subhead { align-items: center; gap: .5rem; flex-wrap: wrap; }
+.studio-editor .pf-editor-subhead h4 { color: var(--editor-gold); margin: 0; font-size: 1.08rem; }
+.editor-note {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1.7fr) auto;
+  align-items: start;
+  gap: 1.1rem;
+  padding-block: .65rem;
+}
+.pf.studio-editor .editor-note .pf-editor-label { margin-block: .25rem; }
+.editor-note .pf-editor-remove { margin-top: 2.3rem; }
+.studio-editor .pf-editor-image-row, .studio-editor .pf-editor-screenshot {
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1.4fr);
+  align-items: center;
+}
+.studio-editor :is(.pf-editor-screenshot-preview,.pf-editor-image-preview) img { object-fit: contain; height: auto; max-height: 15rem; }
+.studio-editor .pf-editor-file { margin-top: 0; min-height: 40px; font-size: .87rem; }
+.pf.studio-editor .editor-save {
+  position: sticky;
+  z-index: 9;
+  bottom: 0;
+  margin: auto;
+  padding: .75rem clamp(1rem, 2vw, 2rem) calc(.75rem + env(safe-area-inset-bottom));
+  background: #10222bf7;
+  border-radius: 14px 14px 0 0;
+  border: 1px solid var(--editor-line);
+  box-shadow: 0 -10px 35px #03090d50;
+}
+.studio-editor .editor-save .pf-editor-actions { gap: .7rem; }
+.studio-editor .pf-editor-state { font-size: .87rem; }
+@media (max-width: 770px) {
+  .pf.studio-editor .pf-container { width: calc(100% - 24px); }
+  .pf.studio-editor .pf-editor-card--wide { padding: .9rem .63rem; }
+  .pf.studio-editor .pf-editor-card-head { align-items: start; flex-wrap: wrap; }
+  .pf.studio-editor .pf-editor-card-head > div { flex: 1; min-width: 8.1rem; }
+  .pf.studio-editor .project-sort li { gap: 0; padding: .18rem; }
+  .pf.studio-editor .project-sort li > button { inline-size: clamp(34px, 9vw, 42px); }
+  .studio-editor .project-sort .editor-project-toggle { grid-template-columns: minmax(0,1fr) 16px; gap: .3rem; padding: .4rem; }
+  .studio-editor .editor-project-toggle :is(img,i) { display: none; }
+  .studio-editor .editor-project-toggle strong { font-size: .91rem; }
+  .studio-editor .editor-project-toggle small { font-size: .75rem; }
+  .studio-editor .editor-note, .studio-editor :is(.pf-editor-image-row,.pf-editor-screenshot,.pf-editor-project-grid) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .3rem;
+  }
+  .editor-note + .editor-note { border-top: 1px dashed var(--editor-line); }
+  .editor-note .pf-editor-remove { margin: 0; justify-self: end; }
+  .pf.studio-editor .editor-save { padding: .6rem .7rem calc(.6rem + env(safe-area-inset-bottom)); }
+  .pf:is(.studio-editor,.studio-editor-auth) .pf-editor-input { font-size: 16px; }
+  .pf.studio-editor .pf-editor-button { font-size: .84rem; padding-inline: .65rem; }
+  .studio-editor .editor-save .pf-editor-actions { gap: .45rem; }
+}
+@media (max-width:420px) {
+  .studio-editor .pf-editor-inline-fields { grid-template-columns: minmax(0,1fr); gap: .25rem; }
+  .studio-editor .editor-project-fields { padding-inline: .4rem; }
+  .studio-editor .pf-editor-screenshot { padding: .48rem; }
+}

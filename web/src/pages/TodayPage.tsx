@@ -84,7 +84,7 @@ export function TodayPage() {
     <div className="radar-today">
       <div className="radar-heading">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight">今日推荐</h1>
+          <h1 className="text-lg font-semibold tracking-tight">今日岗位</h1>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             {meta?.lastRunAt ? `更新于 ${relativeTime(meta.lastRunAt)}` : "尚未同步"}
             {runDate && ` · ${runDate}`}
@@ -108,7 +108,7 @@ export function TodayPage() {
         </div>
       )}
 
-      <div className="radar-filter">
+      <div className="radar-filter" role="group" aria-label="筛选岗位">
         {(
           [
             ["all", "全部"],

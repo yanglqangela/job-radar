@@ -15,9 +15,12 @@ export function useScrollProgress(): number {
       if (!frame) frame = window.requestAnimationFrame(update);
     };
     update();
+    const observer = new ResizeObserver(schedule);
+    observer.observe(document.body);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
+      observer.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       if (frame) window.cancelAnimationFrame(frame);
