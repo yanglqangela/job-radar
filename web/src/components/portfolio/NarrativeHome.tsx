@@ -5,15 +5,19 @@ import { PortfolioPortrait } from "./PortfolioPortrait";
 import type { PortfolioData } from "../../types.portfolio";
 import { assetUrl } from "../../lib/portfolio";
 import { buildJourneyStops } from "../../lib/portfolioJourney";
-import { createGait } from "../../lib/journeyGait";
+import { useJourneyMotion } from "../../hooks/useJourneyMotion";
 import { studyFor } from "../../lib/exhibits";
 import { ExhibitPortal } from "./ExhibitPortal";
 import { JourneyScenery } from "./JourneyScenery";
 import { SiteHeader } from "./SiteHeader";
 import "../../portfolio-journey.css";
 
+// The public data loads asynchronously. The browser can otherwise restore
+// scroll before this page is tall enough to reach the previous stop.
+const visits = new Map<string, { station: number; exhibit: number }>();
+
 export function NarrativeHome({ data }: { data: PortfolioData }) {
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
   const { identity } = data;
   const stops = useMemo(() => buildJourneyStops(data), [data]);
   const end = stops.length;
@@ -21,9 +25,14 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
   const stage = useRef<HTMLDivElement>(null);
   const focusDock = useRef(false);
   const historyList = useRef<HTMLOListElement>(null);
-  const [station, setStation] = useState(0);
-  const [walking, setWalking] = useState(false);
-  const [walkReady, setWalkReady] = useState(false);
+  const [initial] = useState(() => Math.min(end, visits.get(key)?.station ?? 0));
+  const [station, setStation] = useState(initial);
+  const [exhibit, setExhibit] = useState(() => {
+    const saved = visits.get(key)?.exhibit ?? 0;
+    return saved < data.projects.length ? saved : 0;
+  });
+  const actor = useRef<HTMLCanvasElement>(null);
+  const travel = useJourneyMotion(route, stage, actor, end, initial, setStation);
   const featured = data.hero.featured?.flatMap(feature => {
     const project = data.projects.find(item => item.slug === feature.slug);
     return project ? [{ ...feature, art: studyFor(project, true) || project.cover }] : [];
@@ -37,6 +46,11 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
   })), { title: "项目展厅入口", label: "展厅" }];
 
   useEffect(() => {
+    visits.set(key, { station, exhibit });
+    if (visits.size > 16) visits.delete(visits.keys().next().value!);
+  }, [key, station, exhibit]);
+
+  useEffect(() => {
     const list = historyList.current;
     if (list && list.scrollWidth > list.clientWidth) list.scrollLeft = list.scrollWidth;
     if (atDock && focusDock.current) {
@@ -45,122 +59,8 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
     }
   }, [station, atDock]);
 
-  useEffect(() => {
-    const container = route.current;
-    const scene = stage.current;
-    if (!container || !scene) return;
-    const viewport = scene;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    let time = 0;
-    let progress = 0;
-    let target = 0;
-    let x = 0;
-    let y = 0;
-    let targetX = 0;
-    let targetY = 0;
-    const gait = createGait();
-    let visibleFrame = -1;
-    let previousStation = -1;
-    let requestedWalk = false;
-
-    function draw(now: number) {
-      frame = 0;
-      const dt = time ? Math.min(now - time, 50) : 16;
-      time = now;
-      const blend = motion.matches ? 1 : 1 - Math.exp(-dt / 85);
-      const previous = progress;
-      progress += (target - progress) * blend;
-      x += (targetX - x) * blend;
-      y += (targetY - y) * blend;
-      if (Math.abs(target - progress) < .00015) progress = target;
-
-      const step = motion.matches ? Math.round(progress * end) : progress * end;
-      const pose = gait((progress - previous) * end, dt, motion.matches || step <= .04);
-      viewport.toggleAttribute("data-resting", !pose.active && !motion.matches);
-      viewport.style.setProperty("--journey-progress", (step / end).toFixed(5));
-      const turn = Math.min(1, Math.max(0, (step - .12) / .55));
-      viewport.style.setProperty("--turn", String(turn * turn * (3 - 2 * turn)));
-      const approach = Math.min(1, Math.max(0, (step - end + 1) / .92));
-      viewport.style.setProperty("--approach", String(approach * approach * (3 - 2 * approach)));
-      viewport.style.setProperty("--look-x", x.toFixed(3));
-      viewport.style.setProperty("--look-y", y.toFixed(3));
-      if (visibleFrame !== pose.frame) {
-        visibleFrame = pose.frame;
-        viewport.style.setProperty("--walk-x", (visibleFrame % 8 * -12.5) + "%");
-        viewport.style.setProperty("--walk-y", (Math.floor(visibleFrame / 8) * -12.5) + "%");
-        viewport.style.setProperty("--footfall", pose.ground.toFixed(4));
-        viewport.style.setProperty("--left-load", pose.left.toFixed(2));
-        viewport.style.setProperty("--right-load", pose.right.toFixed(2));
-      }
-      const nextStation = step >= end - .28 ? end : Math.min(end - 1, Math.floor(step + .5));
-      if (previousStation !== nextStation) {
-        previousStation = nextStation;
-        setStation(nextStation);
-      }
-      if (progress !== target || pose.active || Math.abs(x - targetX) + Math.abs(y - targetY) > .002) {
-        frame = requestAnimationFrame(draw);
-      } else {
-        time = 0;
-      }
-    }
-
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(draw);
-    }
-    function measure() {
-      if (!container) return;
-      const bounds = container.getBoundingClientRect();
-      const distance = Math.max(1, bounds.height - viewport.offsetHeight);
-      target = Math.min(1, Math.max(0, -bounds.top / distance));
-      if (target > 0 && !requestedWalk) {
-        requestedWalk = true;
-        setWalking(true);
-      }
-      schedule();
-    }
-    function look(event: PointerEvent) {
-      if (motion.matches || event.pointerType !== "mouse") return;
-      const bounds = viewport.getBoundingClientRect();
-      targetX = 2 * (event.clientX - bounds.left) / bounds.width - 1;
-      targetY = 2 * (event.clientY - bounds.top) / bounds.height - 1;
-      schedule();
-    }
-    function resetLook() {
-      targetX = 0;
-      targetY = 0;
-      schedule();
-    }
-    const resize = new ResizeObserver(measure);
-    resize.observe(container);
-    resize.observe(scene);
-    window.addEventListener("scroll", measure, { passive: true });
-    viewport.addEventListener("pointermove", look, { passive: true });
-    viewport.addEventListener("pointerleave", resetLook);
-    motion.addEventListener("change", resetLook);
-    measure();
-    progress = target;
-    return () => {
-      resize.disconnect();
-      window.removeEventListener("scroll", measure);
-      viewport.removeEventListener("pointermove", look);
-      viewport.removeEventListener("pointerleave", resetLook);
-      motion.removeEventListener("change", resetLook);
-      cancelAnimationFrame(frame);
-    };
-  }, [end]);
-
-  function travel(index: number) {
-    if (!route.current || !stage.current) return;
-    const bounds = route.current.getBoundingClientRect();
-    const distance = bounds.height - stage.current.offsetHeight;
-    window.scrollTo({
-      top: window.scrollY + bounds.top + distance * index / end,
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-    });
-  }
-
   if (hash === "#projects") return <Navigate to="/projects" replace />;
+  if (hash === "#skills") return <Navigate to="/skills" replace />;
   if (hash === "#agent") return <Navigate to="/agent" replace />;
   if (hash === "#career") return <Navigate to="/unlock" replace />;
 
@@ -176,33 +76,13 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
                 aria-current={i === station ? "step" : undefined} data-past={i < station}
                 onClick={() => travel(i)}>{label}</button>)}
           </nav>}
-          <div className="journey-people" aria-hidden="true" data-ready={walkReady}>
+          <div className="journey-people" aria-hidden="true">
             <div className="journey-portrait"><PortfolioPortrait /></div>
             <div className="journey-walker">
               <div className="journey-runway" />
-              <span className="journey-contact-shadows" />
-              {!walkReady && <img className="journey-rest" alt="" fetchpriority="low"
-                src={assetUrl("assets/navigator-rest.webp")} />}
-              {walking && <div className="journey-walk-cycle">
-                <picture>
-                  <source media="(prefers-reduced-motion: reduce)" srcSet={assetUrl("assets/navigator-rest.webp")} />
-                  <img src={assetUrl("assets/navigator-walk.webp")} alt="" decoding="async"
-                    onLoad={() => setWalkReady(true)} onError={({ currentTarget: img }) => {
-                      if (!img.dataset.fallback) {
-                        img.dataset.fallback = "true";
-                        img.src = assetUrl("assets/navigator-rest.webp");
-                      }
-                    }} />
-                </picture>
-                {walkReady && <picture>
-                  <source media="(prefers-reduced-motion: no-preference)" srcSet={assetUrl("assets/navigator-idle.webp")} />
-                  <img className="journey-breathe" fetchpriority="low" alt="" decoding="async"
-                    src={assetUrl("assets/navigator-rest.webp")}
-                    onLoad={event => {
-                      event.currentTarget.toggleAttribute("data-loaded", event.currentTarget.naturalWidth > 2048);
-                    }} />
-                </picture>}
-              </div>}
+              <canvas ref={actor} className="journey-actor" width="224" height="512" hidden />
+              <img className="journey-rest" alt="" fetchpriority="low"
+                src={assetUrl("assets/navigator-stance.webp")} />
             </div>
             <img className="journey-companion" src={assetUrl("assets/studio-guide.webp")} alt="" decoding="async" />
           </div>
@@ -274,7 +154,7 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
 
           {station >= end - 1 && <div className="journey-dock" data-arrived={atDock}
             aria-hidden={!atDock} ref={(node) => { if (node) node.inert = !atDock; }}>
-            <ExhibitPortal projects={data.projects} />
+            <ExhibitPortal projects={data.projects} index={exhibit} select={setExhibit} />
           </div>}
         </main>
 
@@ -291,12 +171,11 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
           </nav>
           <div className="journey-actions">
             {station === 0 && <Link className="journey-resume" to="/projects">进入项目展厅 <ArrowUpRight size={17} aria-hidden="true" /></Link>}
-            {station > 0 && <button type="button" className="journey-prev" aria-label="返回上一站" onClick={() => travel(station - 1)}><ArrowLeft size={18} aria-hidden="true" /></button>}
-            {atDock ? <span className="journey-hint">点击展台进入展厅</span> : <>
+            {station > 0 && <button type="button" className="journey-prev" aria-label="返回上一站" onClick={() => travel(station, -1)}><ArrowLeft size={18} aria-hidden="true" /></button>}
+            {atDock ? <Link className="journey-about" to="/skills">进入 Skill 展厅 <ArrowUpRight size={17} aria-hidden="true" /></Link> : <>
               <span className="journey-hint"><Mouse size={16} aria-hidden="true" /> 向下滚动</span>
               <button type="button" className="journey-next" onClick={(event) => {
-                focusDock.current = station + 1 === end && event.detail === 0;
-                travel(station + 1);
+                focusDock.current = travel(station, 1) === end && event.detail === 0;
               }}>
                 {station === 0 && <Route className="journey-route-icon" size={17} aria-hidden="true" />}
                 {station === 0 ? "沿时间线浏览" : station === end - 1 ? "前往展示台" : "下一站"} <ArrowDown size={16} aria-hidden="true" />

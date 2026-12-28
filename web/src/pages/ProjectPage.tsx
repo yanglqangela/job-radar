@@ -355,7 +355,8 @@ function ProjectDetail() {
                 <strong><UserRound size={15} aria-hidden="true" />我的职责</strong><p>{project.role}</p>
               </div> : usage}
               {!!project.stack.length && <ProjectStack stack={project.stack} />}
-              {(!!project.links.length || slug === "lq-agent") && <div className="case-links">
+              {(!!project.links.length || slug === "lq-agent" || slug === "skillshub") && <div className="case-links">
+                {slug === "skillshub" && <Link to="/skills">我的 Skill 展厅 <ArrowUpRight size={16} aria-hidden="true" /></Link>}
                 {slug === "lq-agent" && <a href={workspaceHref()}>求职雷达工作台 <ArrowUpRight size={16} aria-hidden="true" /></a>}
                 {project.links.map(link => <a key={link.url} href={link.url} target="_blank" rel="noreferrer">
                   {link.label} <ArrowUpRight size={16} aria-hidden="true" />

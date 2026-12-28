@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createGait } from "../web/src/lib/journeyGait.ts";
+import { projectSkills, skillSource } from "../web/src/lib/skillGallery.ts";
 import {
   chooseQuestion, cleanProject, composePitch, newNote, newProject, updateSteps, writingIssues,
 } from "../web/src/lib/projectWriting.ts";
@@ -48,35 +49,82 @@ test("a question follows a renamed step, can be reassigned and needs review afte
   assert.ok(writingIssues(p, [p, ...projects.slice(1)]).some(issue => issue.field === "question"));
 });
 
-test("gait supports both directions and comes to rest on a complete pose", () => {
-  for (const frameTime of [8, 16, 33, 49, 120]) {
-    for (const direction of [-1, 1]) {
-      const advance = createGait();
-      assert.equal(advance(0, frameTime, false).active, false);
-      let last;
-      let motion = 0;
-      for (let i = 0; i < 180; i++) {
-        const pose = advance(direction * .025, frameTime, false);
-        assert.ok(pose.frame >= 0 && pose.frame < 64 && Number.isInteger(pose.frame));
-        assert.ok(pose.left >= 0 && pose.right >= 0 && Math.max(pose.left, pose.right) === 1);
-        // A starting foot stays on its mark until the weight transfer has finished.
-        if (pose.frame < 48 && last?.frame < 48) {
-          const delta = (pose.ground - last.ground + 1.5) % 1 - .5;
-          assert.ok(delta * direction > 0);
-          motion++;
+test("return navigation and touch jitter never start a backwards stride", () => {
+  const gait = createGait();
+  for (let i = 0; i < 180; i++) {
+    const pose = gait(i % 2 ? -.04 : .002, 16, false);
+    assert.equal(pose.active, false);
+    assert.equal(pose.state, "still");
+    assert.ok(pose.frame >= 120 && pose.frame < 128);
+    assert.equal(pose.ground, 0);
+  }
+});
+
+test("a single tap has a distinct departure, a forward step and a two-foot landing", () => {
+  for (const dt of [8, 16, 33, 49, 75]) {
+    const gait = createGait();
+    const seen = new Set();
+    let elapsed = 0;
+    let pose;
+    do {
+      pose = gait(elapsed ? 0 : 1, dt, false);
+      assert.ok(Number.isInteger(pose.frame) && pose.frame >= 0 && pose.frame < 128);
+      seen.add(pose.state);
+      elapsed += dt;
+    } while (pose.active && elapsed < 2000);
+    assert.deepEqual([...seen], ["start", "stride", "settle", "still"]);
+    assert.ok(elapsed >= 1150 && elapsed < 1300);
+    assert.equal(pose.frame, 120);
+  }
+});
+
+test("the stride cannot run in reverse, including a change of mind mid-step", () => {
+  for (const dt of [8, 16, 33, 49, 120]) {
+    for (const turn of [2, 14, 25, 60, 183]) {
+      const gait = createGait();
+      let previous;
+      for (let i = 0; i < turn + 150; i++) {
+        const pose = gait(i < turn ? .025 : -.08, dt, false);
+        if (previous?.state === "stride" && pose.state === "stride") {
+          assert.ok((pose.frame - previous.frame + 60) % 60 <= 6);
         }
-        last = pose;
+        if (previous?.state === "settle" && pose.state === "settle") {
+          assert.ok(pose.frame >= previous.frame);
+        }
+        if (previous) assert.ok((pose.ground - previous.ground + 1) % 1 < .1);
+        if (i > turn + 110) assert.equal(pose.active, false);
+        previous = pose;
       }
-      assert.ok(motion > 100);
-      for (let i = 0; i < 140; i++) advance(0, frameTime, false);
-      const stopped = advance(0, frameTime, false);
-      assert.ok([55, 63].includes(stopped.frame));
-      assert.equal(stopped.active, false);
-      assert.equal(stopped.left + stopped.right, 2);
-      assert.equal(advance(.02, frameTime, false).active, true);
-      const reduced = advance(.1, frameTime, true);
-      assert.equal(reduced.active, false);
-      assert.equal(reduced.frame, 55);
     }
+  }
+});
+
+test("motion preferences and a long suspended frame reset the actor", () => {
+  const gait = createGait();
+  for (const [dt, reduce] of [[16, true], [1800, false]]) {
+    assert.ok(gait(.25, 16, false).active);
+    assert.deepEqual(gait(.3, dt, reduce), { state: "still", active: false, frame: 120, ground: 0 });
+  }
+});
+
+test("departures alternate legs and land on the matching support foot", () => {
+  const gait = createGait();
+  for (const left of [false, true, false, true]) {
+    const poses = [gait(1, 16, false)];
+    for (let n = 0; n < 100; n++) poses.push(gait(0, 16, false));
+    assert.ok(poses.every(p => p.frame >= 0 && p.frame < 144 && Number.isInteger(p.frame)));
+    assert.equal(poses[0].frame, left ? 128 : 60);
+    assert.equal(Math.floor(poses.find(p => p.state === "stride").frame / 30), Number(left));
+    assert.equal(poses.find(p => p.state === "settle").frame >= 100, !left);
+    assert.ok(poses.at(-1).frame >= 120 && poses.at(-1).frame < 128);
+  }
+});
+
+test("the Skill gallery points to public definitions and has artwork for each entry", () => {
+  assert.equal(new Set(projectSkills.map(s => s.id)).size, projectSkills.length);
+  for (const skill of projectSkills) {
+    assert.equal(skillSource(skill), `https://github.com/yanglqangela/yanglqangela/blob/main/skills/${skill.id}/SKILL.md`);
+    const asset = new URL(`../web/public/assets/skills/${skill.model}.webp`, import.meta.url);
+    assert.equal(readFileSync(asset).toString("ascii", 8, 12), "WEBP");
   }
 });

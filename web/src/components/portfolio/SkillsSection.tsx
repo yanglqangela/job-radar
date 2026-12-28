@@ -59,6 +59,7 @@ export function SkillsSection({ data }: { data: PortfolioData }) {
           </div>
         ))}
       </div>
+      <Link className="profile-action" to="/skills">浏览我的 Agent Skill 展厅 <span aria-hidden="true">↗</span></Link>
     </SectionShell>
   );
 }

@@ -6,6 +6,7 @@ import type { PortfolioData } from "../../types.portfolio";
 
 const pages = [
   ["/projects", "项目展厅"],
+  ["/skills", "Skill 展厅"],
   ["/practices", "工程实践"],
   ["/about", "经历与技能"],
 ] as const;

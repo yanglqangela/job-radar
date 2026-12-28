@@ -19,6 +19,7 @@ import { AdminPage } from "./pages/AdminPage";
 import { PortfolioPage } from "./pages/PortfolioPage";
 import { ProjectPage } from "./pages/ProjectPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
+import { SkillGalleryPage } from "./pages/SkillGalleryPage";
 import { PracticesPage } from "./pages/PracticesPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { TodayPage } from "./pages/TodayPage";
@@ -116,6 +117,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<PortfolioPage />} />
           <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/skills" element={<SkillGalleryPage />} />
           <Route path="/practices" element={<PracticesPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/project/:slug" element={<ProjectPage />} />

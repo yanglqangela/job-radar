@@ -42,6 +42,14 @@ examples/profile.example.json  手填 profile 的模板
 .github/workflows/          deploy.yml / daily.yml / ci.yml
 ```
 
+## Skill 展厅
+
+`#/skills` 收录[个人主页仓库](https://github.com/yanglqangela/yanglqangela/tree/main/skills)里单独发布的三份 Agent Skill。首页时间线、项目展厅、工程实践和 Skill 展厅共用顶部导航。个人经历里的技能分组仍由 `content/portfolio.json` 管理。
+
+展品名称、简介、演示入口和源码地址放在 `web/src/lib/skillGallery.ts`。每条简介先写实际工作中遇到的问题，再交代 Agent 做了什么，以及读者可以核对的结果。展品图使用 `web/public/assets/skills/` 中的透明 WebP。使用 GitHub 发布的目录名作为 `id`，确保原文链接指向正确的 `SKILL.md`。
+
+`SkillExample.tsx` 的界面验收示例来自公开作品集，标注坐标按 390 × 844 的实际可见区域计算，换截图时一起更新坐标。协同开发和合并判断用静态示例解释原项目的规则。演示在浏览器本地运行，不读取凭据、不调用 GitLab。更新时请勿加入私有项目地址、审批记录或实际业务截图。
+
 ## 作品集首页
 
 站点打开就是作品集，不需要密码。内容分两部分：

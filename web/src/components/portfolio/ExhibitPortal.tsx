@@ -1,4 +1,4 @@
-import { useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { galleryPath } from "../../lib/galleryNavigation";
@@ -8,11 +8,14 @@ import { useSwipe } from "../../hooks/useSwipe";
 import type { PortfolioProject } from "../../types.portfolio";
 import "../../exhibit-portal.css";
 
-export function ExhibitPortal({ projects }: { projects: PortfolioProject[] }) {
-  const [index, setIndex] = useState(0);
+export function ExhibitPortal({ projects, index, select }: {
+  projects: PortfolioProject[];
+  index: number;
+  select: Dispatch<SetStateAction<number>>;
+}) {
   const total = projects.length;
   function move(delta: number) {
-    setIndex(current => (current + total + delta) % total);
+    select(current => (current + total + delta) % total);
   }
   const swipe = useSwipe(move, total > 1);
   const current = projects[index] ?? projects[0];
