@@ -172,12 +172,13 @@ function GalleryRoom({ data }: { data: PortfolioData }) {
   );
 }
 
-export function ProjectsPage() {
+export function ProjectsPage({ openSource = false }: { openSource?: boolean }) {
   const [params] = useSearchParams();
-  const gallery = params.has("project") || ["gallery", "directory"].includes(params.get("view") || "");
+  const gallery = !openSource && (params.has("project") || ["gallery", "directory"].includes(params.get("view") || ""));
   const [data, setData] = useState<PortfolioData | null>(null);
   const [loading, setLoading] = useState(true);
-  useDocumentTitle(data ? `${gallery ? "项目展厅" : "项目"} · ${data.identity.name}` : "项目");
+  const pageTitle = openSource ? "开源贡献" : gallery ? "项目展厅" : "项目";
+  useDocumentTitle(data ? `${pageTitle} · ${data.identity.name}` : pageTitle);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -188,7 +189,7 @@ export function ProjectsPage() {
     return () => { active = false; };
   }, []);
 
-  if (data) return gallery ? <GalleryRoom data={data} /> : <ProjectIndex data={data} />;
+  if (data) return gallery ? <GalleryRoom data={data} /> : <ProjectIndex data={data} openSource={openSource} />;
   return (
     <main className="gallery-state">
       <p role="status">{loading ? "正在读取项目…" : "暂时无法读取项目。"}</p>

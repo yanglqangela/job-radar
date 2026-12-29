@@ -29,7 +29,7 @@ export function EngineeringAnalysis({ notes }: { notes: EngineeringNote[] }) {
   const [params] = useSearchParams();
   const groups = engineeringTracks.map(track => ({
     ...track, items: notes.map((note, index) => ({ note, index })).filter(item => item.note.track === track.label),
-  })).filter(group => group.items.length);
+  })).filter(group => group.items.length).sort((a, b) => a.items[0].index - b.items[0].index);
   const currentGroup = groups.find(group => group.id === params.get("track")) ?? groups[0];
   if (!currentGroup) return null;
   // Point numbers belong to the original project, even when grouped by discipline.

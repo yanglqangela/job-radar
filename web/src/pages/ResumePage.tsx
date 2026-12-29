@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, Github, GraduationCap, Link2, Mail, MapPin } from "lucide-react";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { ResumeContributions } from "../components/portfolio/Contributions";
+import { contributions } from "../lib/contributions";
 import { emailHref, loadPortfolio } from "../lib/portfolio";
 import { resumeModel, resumePath, selectedDirection, type ResumeModel } from "../lib/resume";
 import type { PortfolioData, TimelineItem } from "../types.portfolio";
@@ -79,6 +81,10 @@ function ResumeSheet({ model }: { model: ResumeModel }) {
         </article>;
       })}
     </Section>}
+    <Section title="开源贡献" more={<Link to={tech ? "/opensource?focus=tech" : "/opensource"}>
+      {contributions.length} 个已合并 PR <ArrowUpRight size={15} aria-hidden="true" /></Link>}>
+      <ResumeContributions tech={tech} />
+    </Section>
     {(education.length > 0 || certificates.length > 0) && <Section title="教育背景">
       <Experience items={education} />
       {!!certificates.length && <p className="cv-cert">职业资格　{certificates.map(item => item.title).join("、")}</p>}

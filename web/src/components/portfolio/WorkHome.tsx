@@ -8,6 +8,7 @@ import { linkForDirection, resumePath, selectedDirection } from "../../lib/resum
 import { exhibitTitle } from "../../lib/exhibits";
 import type { PortfolioData, PortfolioProject } from "../../types.portfolio";
 import { FormExample } from "./CaseExamples";
+import { ContributionIndex, SelectedContributions } from "./Contributions";
 import { SiteHeader } from "./SiteHeader";
 
 function ProjectImage({ item }: { item: PortfolioProject }) {
@@ -129,6 +130,7 @@ export function WorkHome({ data }: { data: PortfolioData }) {
           </article>)}
         </div>
       </section>
+      <SelectedContributions />
       {other.length > 0 && <section className="work-more">
         <div className="work-section-title"><h2>其他项目</h2><Link to="/projects">按类别查看 <ArrowRight size={16} aria-hidden="true" /></Link></div>
         <WorkList projects={other} />
@@ -138,7 +140,7 @@ export function WorkHome({ data }: { data: PortfolioData }) {
   </div>;
 }
 
-export function ProjectIndex({ data }: { data: PortfolioData }) {
+export function ProjectIndex({ data, openSource = false }: { data: PortfolioData; openSource?: boolean }) {
   const [params, setParams] = useSearchParams();
   const { projects } = data;
   const categories = [...new Set(projects.flatMap(p => p.category ? [p.category] : []))];
@@ -146,6 +148,11 @@ export function ProjectIndex({ data }: { data: PortfolioData }) {
   const active = categories.includes(value) ? value : "";
   const items = active ? projects.filter(p => p.category === active) : projects;
   useReadingPosition();
+  if (openSource) return <div className="paper-site work-index">
+    <SiteHeader identity={data.identity} contact={data.contact} />
+    <main className="paper-width"><ContributionIndex /></main>
+    <WorkFooter data={data} />
+  </div>;
   return <div className="paper-site work-index">
     <SiteHeader identity={data.identity} contact={data.contact} />
     <main className="paper-width">

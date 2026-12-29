@@ -15,7 +15,7 @@ import { SiteHeader } from "../components/portfolio/SiteHeader";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { assetUrl, loadPortfolio } from "../lib/portfolio";
-import { CouponExample, FormExample, InquiryExample, JudgingExample, MatchExample, matchTest } from "../components/portfolio/CaseExamples";
+import { CouponExample, FormExample, InquiryExample, JudgingExample, MatchExample, matchTest, NoteExample, ReminderExample } from "../components/portfolio/CaseExamples";
 import { exhibitTitle } from "../lib/exhibits";
 import type { PortfolioData, PortfolioDecision, PortfolioProject } from "../types.portfolio";
 import "../case-study.css";
@@ -378,6 +378,8 @@ function ProjectDetail() {
                   <img key={shot.src} src={assetUrl(shot.src)} alt={shot.alt || title} fetchpriority="high" />)}</div>
                 <span>查看项目截图（{screenshots.length}）<ArrowRight size={16} aria-hidden="true" /></span>
               </Link> : slug === "lq-agent" ? <FormExample interactive />
+              : slug === "xiansuo" ? <NoteExample />
+              : slug === "pawlog" ? <ReminderExample />
               : project.highlights.length ? <aside className="case-checks">
                 <h2>怎么验证</h2><ul>{project.highlights.slice(0,2).map(line => <li key={line}>{line}</li>)}</ul>
               </aside> : null}

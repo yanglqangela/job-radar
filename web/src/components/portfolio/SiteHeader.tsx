@@ -7,6 +7,7 @@ import type { PortfolioData } from "../../types.portfolio";
 
 const pages = [
   ["/projects", "项目"],
+  ["/opensource", "开源贡献"],
   ["/about", "经历与技能"],
   ["/practices", "工程笔记"],
   ["/skills", "Skill 展厅"],
@@ -20,7 +21,7 @@ export function SiteHeader({ identity, contact, children }: {
   const github = contact?.links.find(({ url }) => /^https:\/\/github\.com\/[\w-]+\/?$/i.test(url));
   const { pathname, search } = useLocation();
   const direction = selectedDirection(new URLSearchParams(search));
-  const paper = ["/", "/about", "/projects"].includes(pathname) || pathname.startsWith("/project/");
+  const paper = ["/", "/about", "/projects", "/opensource"].includes(pathname) || pathname.startsWith("/project/");
   const [open, setOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -61,7 +62,7 @@ export function SiteHeader({ identity, contact, children }: {
           {open ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}
         </button>
         <nav id="site-navigation" className="site-menu" data-open={open} aria-label="页面导航" onClick={() => setOpen(false)}>
-          {pages.map(([to, label]) => <Link key={to} to={to === "/projects" ? linkForDirection(to, direction) : to}
+          {pages.map(([to, label]) => <Link key={to} to={to === "/projects" || to === "/opensource" ? linkForDirection(to, direction) : to}
             aria-current={pathname === to || (to === "/projects" && pathname.startsWith("/project/")) ? "page" : undefined}>{label}</Link>)}
           {pathname === "/" ? <Link className="site-resume" to="/tour"><Compass size={17} aria-hidden="true" />逛个人展厅</Link>
           : paper ? <Link className="site-resume" to={resumePath(direction)}><FileText size={16} aria-hidden="true" />查看简历</Link>

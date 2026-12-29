@@ -1,0 +1,142 @@
+[
+  {
+    "url": "https://github.com/infiniflow/ragflow/pull/24390",
+    "merged": "2026-12-29",
+    "kind": "代码",
+    "title": "让调用方接得住查询失败",
+    "detail": "第一次合并后，我按评审意见把接口报错改为 SDK 统一的 RAGFlowError，补测响应缺少 message 的情况，并在文档里串起查询模型和创建助手两步。"
+  },
+  {
+    "url": "https://github.com/infiniflow/ragflow/pull/23928",
+    "merged": "2026-12-29",
+    "kind": "代码",
+    "title": "让 Python 客户端查到可用模型",
+    "detail": "创建助手之前，开发者得先知道租户接通了哪些模型。我补上 list_models()，支持按对话、重排等类型筛选，过滤未配置或已停用的模型。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30730",
+    "merged": "2026-12-29",
+    "kind": "代码",
+    "title": "推理参数被拒绝时，只重试一次",
+    "detail": "Copilot 有时只返回错误码，没有指出具体字段。我按错误码识别这类拒绝，去掉不兼容的推理参数后重试一次。明确指向其他字段的错误照常返回。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30733",
+    "merged": "2026-12-28",
+    "kind": "代码",
+    "title": "让知识库能选到 Qwen3 重排模型",
+    "detail": "模型已经接入，重排选择框里却找不到它。我给 Qwen3-VL-Reranker-8B 补上重排能力标记，并用目录测试检查识别结果。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30736",
+    "merged": "2026-12-28",
+    "kind": "文档",
+    "title": "把功能目录改成上手指引",
+    "detail": "按八个常见任务整理中英文文档，给每个任务写出第一步该打开哪个入口、点什么。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30734",
+    "merged": "2026-12-28",
+    "kind": "文档",
+    "title": "为旧版用户保留文档入口",
+    "detail": "在中英文首页标出当前桌面版指南，另列旧版教程和升级步骤，减少用户跟着错误版本操作的情况。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30735",
+    "merged": "2026-12-28",
+    "kind": "文档",
+    "title": "补齐网关接入说明",
+    "detail": "在中英文指南里分开说明本机与局域网访问范围、哪些请求需要网关密钥，以及客户端能调用的接口。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30732",
+    "merged": "2026-12-28",
+    "kind": "代码",
+    "title": "切换推理强度时保留上下文配置",
+    "detail": "只选择 Cursor 模型编号时，交互请求会丢掉默认参数。我先合入目录里的默认设置，再覆盖用户明确改过的项。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30729",
+    "merged": "2026-12-28",
+    "kind": "代码",
+    "title": "避免反复弹出同一条搜索降级提醒",
+    "detail": "在同一窗口里，按原服务、备用服务和搜索能力去重。同一切换提示只显示一次，换了服务组合仍会告知用户。"
+  },
+  {
+    "url": "https://github.com/bytedance/deer-flow/pull/9936",
+    "merged": "2026-12-28",
+    "kind": "代码",
+    "title": "搜索被拒绝后，告诉用户下一步怎么做",
+    "detail": "InfoQuest 返回 403 时，搜索和网页抓取需要换不同的服务。我把可选服务和配置入口写进各自的提示，避免把供应商原始响应带入对话。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30645",
+    "merged": "2026-12-28",
+    "kind": "代码",
+    "title": "分清服务商额度不足和应用故障",
+    "detail": "原生 Agent 返回 403 时，额度不足可能被归成未知故障。我让诊断按服务商的拒绝原因识别这类错误。"
+  },
+  {
+    "url": "https://github.com/bytedance/deer-flow/pull/9909",
+    "merged": "2026-12-28",
+    "kind": "文档",
+    "title": "讲清上传附件后模型能读到什么",
+    "detail": "把附件预览、读取文件和查看图片分开说明，帮助使用者判断模型拿到了哪些内容。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30507",
+    "merged": "2026-12-27",
+    "kind": "代码",
+    "title": "区分模型未加载和客户端异常",
+    "detail": "转发过程中即使丢失了 HTTP 状态，仍可识别模型尚未加载的拒绝，避免把已知的供应商问题记成应用故障。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30503",
+    "merged": "2026-12-27",
+    "kind": "代码",
+    "title": "让同一模型同时支持生图和改图",
+    "detail": "以前添加自定义模型时只能二选一。我调整能力选择与回显逻辑，让支持两种接口的模型在重新打开时保留两项设置。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30506",
+    "merged": "2026-12-27",
+    "kind": "代码",
+    "title": "从另一种常见目录找到技能",
+    "detail": "有些仓库把技能放在 .agent-skills 目录，文件夹名也未必等于技能名。我让仓库预览和单项安装都能按 SKILL.md 里的名称找到它。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30505",
+    "merged": "2026-12-27",
+    "kind": "代码",
+    "title": "两次听写之间复用本地识别器",
+    "detail": "停顿一分钟就要重新加载语音模型。我把语音识别进程的空闲释放时间单独调到十分钟，保留其他本机推理任务原有的释放策略。"
+  },
+  {
+    "url": "https://github.com/stablyai/orca/pull/86418",
+    "merged": "2026-12-27",
+    "kind": "代码",
+    "title": "旧会话记住的模型已不可用",
+    "detail": "启动时模型列表可能还没加载全。我等到 DSH 明确拒绝已保存的模型，才提示用户重新选择并发送，避免提前切走仍可用的模型。"
+  },
+  {
+    "url": "https://github.com/stablyai/orca/pull/86359",
+    "merged": "2026-12-27",
+    "kind": "代码",
+    "title": "解决用户选了模型却没生效的问题",
+    "detail": "OpenCode 无法确认主 Agent 时，项目里的默认配置可能盖过用户的选择。我把选中的模型同时写入备用的 build Agent 配置，补上优先级测试。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30499",
+    "merged": "2026-12-27",
+    "kind": "代码",
+    "title": "让中文发送提示对上 Mac 键盘",
+    "detail": "在中文界面的 Agent 输入框里，用 Mac 用户熟悉的 Return 符号说明发送快捷键。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30471",
+    "merged": "2026-12-27",
+    "kind": "代码",
+    "title": "让推理强度真正传到模型端",
+    "detail": "AiHubMix 只配置对话地址时，用户选的推理参数可能在适配层丢失。我补齐请求转换，并在测试里检查最终发出的参数。"
+  }
+]

@@ -120,6 +120,7 @@ export default function App() {
           <Route path="/tour" element={<PortfolioPage tour />} />
           <Route path="/resume" element={<ResumePage />} />
           <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/opensource" element={<ProjectsPage openSource />} />
           <Route path="/skills" element={<SkillGalleryPage />} />
           <Route path="/practices" element={<PracticesPage />} />
           <Route path="/about" element={<AboutPage />} />

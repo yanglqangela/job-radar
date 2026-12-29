@@ -1,7 +1,48 @@
 import { useState } from "react";
-import { ArrowRight, Check, CircleDashed } from "lucide-react";
+import { ArrowRight, Check, CircleDashed, Link2, Link2Off, NotebookPen, PawPrint, RotateCcw } from "lucide-react";
 
 export const matchTest = "https://github.com/yanglqangela/job-radar/blob/main/tests/test_pipeline.py#L46-L59";
+
+export function NoteExample() {
+  const [removed, setRemoved] = useState(false);
+  const Icon = removed ? Link2Off : Link2;
+  return <section className="case-trial" aria-labelledby="trial-title">
+    <small><NotebookPen size={18} aria-hidden="true" /> 交互示例 · 两篇笔记</small>
+    <h2 id="trial-title">这两条“评审延期”说的是同一件事吗？</h2>
+    <div className="trial-notes" data-removed={removed}>
+      <p>论文<mark>评审延期</mark>了，周四前补上实验记录。</p>
+      <span><Icon size={17} aria-hidden="true" />{removed ? "已断开" : "模型推断"}</span>
+      <p>原型<mark>评审延期</mark>到下周，先补退款流程。</p>
+    </div>
+    <div className="trial-actions">
+      <button type="button" onClick={() => setRemoved(!removed)}>
+        {removed ? <RotateCcw size={15} aria-hidden="true" /> : <Link2Off size={15} aria-hidden="true" />}
+        {removed ? "重看示例" : "撤销推断"}
+      </button>
+      <output>{removed ? "原文都还在。同一版本不会再自动连回来。" : "一个说论文，一个说产品。可以只删掉这条线。"}</output>
+    </div>
+  </section>;
+}
+
+export function ReminderExample() {
+  const [clicks, setClicks] = useState(0);
+  const written = clicks > 0;
+  return <section className="case-trial" aria-labelledby="trial-title">
+    <small><PawPrint size={18} aria-hidden="true" /> 交互示例 · 布丁的档案</small>
+    <h2 id="trial-title">如果家人也点了一次“今天做了”呢？</h2>
+    <dl className="trial-record">
+      <div><dt>本期驱虫提醒</dt><dd>{written ? "已完成" : "待确认"}</dd></div>
+      <div><dt>点击次数</dt><dd>{clicks} 次</dd></div>
+      <div><dt>档案新增</dt><dd>{Number(written)} 条</dd></div>
+    </dl>
+    <div className="trial-actions">
+      <button type="button" onClick={() => setClicks(n => n + 1)}><Check size={16} aria-hidden="true" />今天做了</button>
+      <output>{clicks > 1 ? "同一条提醒已处理，档案和下次日期保持不变。" : written
+        ? "已记录一次。再点一下，看看档案里有几条。" : "模拟在同一台设备上重复操作。"}</output>
+      {written && <button type="button" onClick={() => setClicks(0)} aria-label="重置示例"><RotateCcw size={16} aria-hidden="true" /></button>}
+    </div>
+  </section>;
+}
 
 // An illustrative comparison based on the public test fixture. No résumé data is sent.
 export function MatchExample({ interactive = false }: { interactive?: boolean }) {
