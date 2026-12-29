@@ -102,7 +102,7 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
                 {education.length === 3 ? <>{education[0]} · {education[1]}<span className="journey-dot"> · </span><span>{education[2]}</span></> : current.description}
               </p>
               <div className="journey-links">
-                <Link className="journey-resume" to="/projects">进入项目展厅 <ArrowUpRight size={18} aria-hidden="true" /></Link>
+                <Link className="journey-resume" to="/projects?view=gallery">进入项目展厅 <ArrowUpRight size={18} aria-hidden="true" /></Link>
                 <Link className="journey-about" to="/about">经历与技能 <ArrowRight size={16} aria-hidden="true" /></Link>
               </div>
             </>}
@@ -164,7 +164,7 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
                       <ArrowUpRight size={18} aria-hidden="true" />
                     </Link>
                   ))}
-                  {!featured.length && <Link to="/projects">查看项目展厅 <ArrowUpRight size={18} aria-hidden="true" /></Link>}
+                  {!featured.length && <Link to="/projects?view=gallery">查看项目展厅 <ArrowUpRight size={18} aria-hidden="true" /></Link>}
                 </nav> : current.description && <p className="journey-description">{current.description}</p>}
               </article>
             )}
@@ -188,7 +188,7 @@ export function NarrativeHome({ data }: { data: PortfolioData }) {
             <span>{String(station + 1).padStart(2, "0")} / {String(end + 1).padStart(2, "0")}</span>
           </nav>
           <div className="journey-actions">
-            {station === 0 && <Link className="journey-resume" to="/projects">进入项目展厅 <ArrowUpRight size={17} aria-hidden="true" /></Link>}
+            {station === 0 && <Link className="journey-resume" to="/projects?view=gallery">进入项目展厅 <ArrowUpRight size={17} aria-hidden="true" /></Link>}
             {station > 0 && <button type="button" className="journey-prev" aria-label="返回上一站" onClick={() => travel(station, -1)}><ArrowLeft size={18} aria-hidden="true" /></button>}
             {atDock ? <Link className="journey-about" to="/skills">进入 Skill 展厅 <ArrowUpRight size={17} aria-hidden="true" /></Link> : <>
               <span className="journey-hint"><Mouse size={16} aria-hidden="true" /> 向下滚动</span>

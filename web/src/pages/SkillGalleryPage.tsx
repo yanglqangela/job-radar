@@ -92,7 +92,7 @@ export function SkillGalleryPage() {
         </article>)}
       </div>
       <footer className="skill-bottom">
-        <Link to="/projects">项目展厅 <ArrowUpRight size={15} aria-hidden="true" /></Link>
+        <Link to="/projects?view=gallery">项目展厅 <ArrowUpRight size={15} aria-hidden="true" /></Link>
         <Link to="/practices">工程实践 <ArrowUpRight size={15} aria-hidden="true" /></Link>
         <a href={skillDirectory} target="_blank" rel="noreferrer">GitHub 目录 <ArrowUpRight size={15} aria-hidden="true" /></a>
       </footer>

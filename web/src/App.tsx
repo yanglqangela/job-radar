@@ -18,6 +18,7 @@ import { AboutPage } from "./pages/AboutPage";
 import { AdminPage } from "./pages/AdminPage";
 import { PortfolioPage } from "./pages/PortfolioPage";
 import { ProjectPage } from "./pages/ProjectPage";
+import { ResumePage } from "./pages/ResumePage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { SkillGalleryPage } from "./pages/SkillGalleryPage";
 import { PracticesPage } from "./pages/PracticesPage";
@@ -116,6 +117,8 @@ export default function App() {
         <SurfaceLight />
         <Routes>
           <Route path="/" element={<PortfolioPage />} />
+          <Route path="/tour" element={<PortfolioPage tour />} />
+          <Route path="/resume" element={<ResumePage />} />
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/skills" element={<SkillGalleryPage />} />
           <Route path="/practices" element={<PracticesPage />} />

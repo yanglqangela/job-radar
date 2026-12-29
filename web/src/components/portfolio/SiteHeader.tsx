@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight, Github, Menu, MessagesSquare, X } from "lucide-react";
+import { ArrowUpRight, Compass, FileText, Github, Menu, MessagesSquare, X } from "lucide-react";
 import { agentHref, isMirrorHost } from "../../lib/agent";
 import type { PortfolioData } from "../../types.portfolio";
 
 const pages = [
-  ["/projects", "项目展厅"],
-  ["/skills", "Skill 展厅"],
-  ["/practices", "工程实践"],
+  ["/projects", "项目"],
   ["/about", "经历与技能"],
+  ["/practices", "工程笔记"],
+  ["/skills", "Skill 展厅"],
 ] as const;
 
 export function SiteHeader({ identity, contact, children }: {
@@ -18,6 +18,7 @@ export function SiteHeader({ identity, contact, children }: {
 }) {
   const github = contact?.links.find(({ url }) => /^https:\/\/github\.com\/[\w-]+\/?$/i.test(url));
   const { pathname } = useLocation();
+  const paper = ["/", "/about", "/projects"].includes(pathname) || pathname.startsWith("/project/");
   const [open, setOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -60,9 +61,11 @@ export function SiteHeader({ identity, contact, children }: {
         <nav id="site-navigation" className="site-menu" data-open={open} aria-label="页面导航" onClick={() => setOpen(false)}>
           {pages.map(([to, label]) => <Link key={to} to={to}
             aria-current={pathname === to || (to === "/projects" && pathname.startsWith("/project/")) ? "page" : undefined}>{label}</Link>)}
-          <a className="site-agent-link" href={agentHref()} aria-current={pathname === "/agent" ? "page" : undefined}>
+          {pathname === "/" ? <Link className="site-resume" to="/tour"><Compass size={17} aria-hidden="true" />逛个人展厅</Link>
+          : paper ? <Link className="site-resume" to="/resume"><FileText size={16} aria-hidden="true" />查看简历</Link>
+          : <a className="site-agent-link" href={agentHref()} aria-current={pathname === "/agent" ? "page" : undefined}>
             <MessagesSquare size={17} aria-hidden="true" /> 问 Agent {isMirrorHost() && <ArrowUpRight size={14} aria-hidden="true" />}
-          </a>
+          </a>}
         </nav>
       </div>
     </header>

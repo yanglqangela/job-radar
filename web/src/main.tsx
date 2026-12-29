@@ -5,6 +5,7 @@ import "./index.css";
 import "./portfolio.css";
 import "./work.css";
 import "./studio.css";
+import "./paper.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -44,7 +44,7 @@ examples/profile.example.json  手填 profile 的模板
 
 ## Skill 展厅
 
-`#/skills` 收录[个人主页仓库](https://github.com/yanglqangela/yanglqangela/tree/main/skills)里单独发布的三份 Agent Skill。首页时间线、项目展厅、工程实践和 Skill 展厅共用顶部导航。个人经历里的技能分组仍由 `content/portfolio.json` 管理。
+`#/skills` 收录[个人主页仓库](https://github.com/yanglqangela/yanglqangela/tree/main/skills)里单独发布的三份 Agent Skill。个人展厅、项目展厅、工程笔记和 Skill 展厅共用顶部导航。个人经历里的技能分组仍由 `content/portfolio.json` 管理。
 
 展品名称、简介、演示入口和源码地址放在 `web/src/lib/skillGallery.ts`。每条简介先写实际工作中遇到的问题，再交代 Agent 做了什么，以及读者可以核对的结果。展品图使用 `web/public/assets/skills/` 中的透明 WebP。使用 GitHub 发布的目录名作为 `id`，确保原文链接指向正确的 `SKILL.md`。
 
@@ -52,7 +52,18 @@ examples/profile.example.json  手填 profile 的模板
 
 ## 作品集首页
 
-站点打开就是作品集，不需要密码。内容分两部分：
+首页直接展示求职方向、最近两段工作经历和代表项目。工作经历首条 `bullets` 会出现在首页，可用一句话概括实际负责的工作或结果。`hero.featured` 决定首页和公开简历 `#/resume` 中展示的两个项目。打印简历只读取发布内容，不会包含本地草稿。
+
+`#/projects` 按类别展示项目。`#/tour` 和 `#/projects?view=gallery` 保留个人展厅与项目展厅。`#/edit` 支持预览、检查和导出本地草稿。
+
+**手动添加项目**
+
+1. 用 `pitch` 讲一次具体的使用场景，写明谁遇到什么问题、最后能做什么。控制在 52 字以内。
+2. 用 `contribution` 概括自己的分工，`role` 具体写出哪些是自己做的、哪些与同事合作。没有分工资料时两项都可以留空。
+3. 用 `problem` 和 `implementation` 说明一个困难和最终选择，把验证方法与结果写在 `highlights`。在编辑器里检查流程步骤、关键问题和技术说明的关联。
+4. 查看手机预览，核对截图、事实与公开范围。合并到 `content/portfolio.json` 后，按下面的步骤生成并发布。更新代表项目或经历时，记得检查 A4 打印预览。
+
+DO&SH 和职航的交互示例位于 `web/src/components/portfolio/CaseExamples.tsx`，使用模拟邮件和公开测试用例，不读取真实信件或求职资料。
 
 - **手写部分**：`content/portfolio.json` 里的 hero、项目故事、技能分组、SEO、公开邮箱。改完运行：
   ```bash
@@ -64,7 +75,7 @@ examples/profile.example.json  手填 profile 的模板
   `export_from_lq_agent.py --plain-out` 生成 `data/profile.json`（已 gitignore），再运行
   `build_portfolio.py`，工作/教育/奖项会自动并进来；手写条目优先，未匹配的项目不会自动公开。
 
-**公开邮箱**：填写 `content/portfolio.json` 的 `contact.email` 后重新生成。留空时页面显示「邮箱待补充」。
+**公开邮箱**：填写 `content/portfolio.json` 的 `contact.email` 后重新生成。留空时页面隐藏邮箱。
 构建脚本会清洗自由文本里的手机号、邮箱、座机、身份证和 QQ/微信标识；输出只保留 allowlist 字段。
 
 **加项目截图**：把图片放到 `web/public/assets/projects/<slug>/`（建议 1600px 宽、WebP/AVIF、16:10、<300KB），

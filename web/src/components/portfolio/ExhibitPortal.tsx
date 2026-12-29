@@ -19,7 +19,7 @@ export function ExhibitPortal({ projects, index, select }: {
   }
   const swipe = useSwipe(move, total > 1);
   const current = projects[index] ?? projects[0];
-  if (!current) return <Link className="museum-entrance" to="/projects">进入项目展厅</Link>;
+  if (!current) return <Link className="museum-entrance" to="/projects?view=gallery">进入项目展厅</Link>;
   const [title, subtitle] = exhibitTitle(current);
   const summary = current.implementation?.trim() || subtitle;
   const study = studyFor(current);

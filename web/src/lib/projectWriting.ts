@@ -81,12 +81,12 @@ export function writingIssues(project: PortfolioProject, catalogue: PortfolioPro
     || p.slug.startsWith("new-project-") || catalogue.some(other => other !== project && other.slug === p.slug)) {
     warn("slug", "换一个可辨认且唯一的网址标识");
   }
-  if (!p.pitch || p.pitch === "一句话说明这个项目解决了什么问题。") warn("pitch", "写清使用者、任务和结果");
-  else if (Array.from(p.pitch).length > PITCH_LIMIT) warn("pitch", "建议精简首屏简介");
-  if (!p.implementation || /[?？]/.test(p.implementation)) warn("implementation", "用陈述句概括核心设计");
-  if (!p.problem) warn("problem", "交代业务问题和限制");
-  if (p.contribution && !p.role) warn("role", "请补充职责详情或清空分工摘要");
-  if (p.role && !p.contribution) warn("contribution", "将本人的分工压缩成一行");
+  if (!p.pitch || p.pitch === "一句话说明这个项目解决了什么问题。") warn("pitch", "举个例子，谁用它办成了什么事？");
+  else if (Array.from(p.pitch).length > PITCH_LIMIT) warn("pitch", "首屏先讲一件事，细节留给下文");
+  if (!p.implementation || /[?？]/.test(p.implementation)) warn("implementation", "标题直接写出你们选的做法");
+  if (!p.problem) warn("problem", "写出当时最难处理的一种情况");
+  if (p.contribution && !p.role) warn("role", "展开讲讲分工，你亲手做了哪几步？");
+  if (p.role && !p.contribution) warn("contribution", "用一行概括你负责的部分");
   if (p.stack.length < 3) warn("stack", "列出至少三项实际技术");
   if (p.decisions.length < 4 || p.decisions.some(item => !item.title || !item.detail)
     || new Set(p.decisions.map(item => item.title)).size !== p.decisions.length) {
@@ -103,7 +103,7 @@ export function writingIssues(project: PortfolioProject, catalogue: PortfolioPro
     || !p.decisions.some(step => step.title && step.title === topics[0].stage)) {
     warn("question", "选一个流程步骤，写下以中文问号结尾的关键问题");
   }
-  if (!p.highlights.length) warn("highlights", "写下可以核对的测试或使用结果");
+  if (!p.highlights.length) warn("highlights", "举一条能复查的测试或使用结果");
   if (!p.related || !catalogue.some(other => other.slug !== p.slug && other.slug === p.related)) {
     warn("related", "选择一个相关阅读项目");
   }

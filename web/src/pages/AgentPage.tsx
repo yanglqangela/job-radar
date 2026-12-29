@@ -150,7 +150,7 @@ export function AgentPage() {
             <img src={assetUrl("assets/studio-guide.webp")} alt="" fetchpriority="high" />
           </div>
           <div className="studio-guide-foot">
-            <Link to="/projects">浏览项目展厅 <span aria-hidden="true">↗</span></Link>
+            <Link to="/projects?view=gallery">浏览项目展厅 <span aria-hidden="true">↗</span></Link>
           </div>
         </aside>
 

@@ -1,0 +1,125 @@
+.paper-site.about-paper {
+  --pf-paper: #faf9f5;
+  --pf-ink: #1a2925;
+  --pf-ink-soft: #52615c;
+  --pf-rule: #d7ddd5;
+  --pf-rule-strong: #a5b6ac;
+  --pf-signal: #175747;
+  --about-serif: "Noto Serif SC Site", "Songti SC", serif;
+  background: var(--pf-paper);
+  color: var(--pf-ink);
+  min-height: 100dvh;
+}
+.about-paper :is(main, .profile-tools) {
+  width: min(1100px, 90%);
+  margin-inline: auto;
+}
+.about-paper :is(main, .profile-tools) :focus-visible { outline: 2px solid var(--pf-signal); outline-offset: 3px; }
+.about-paper [data-illuminate]::after { display: none; }
+.about-paper .about-intro {
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 15px 36px; align-items: center;
+  padding-block: clamp(30px, 4.5vw, 62px) clamp(22px, 3.1vw, 42px);
+}
+.about-paper .about-intro h1 { font: 600 clamp(34px, 4.6vw, 60px)/1.27 var(--about-serif); }
+.about-paper .about-intro p { margin-top: 12px; color: var(--pf-ink-soft); font-size: clamp(14px, 1.3vw, 17px); }
+.about-paper .about-actions, .about-paper .about-chapters {
+  display: flex; flex-wrap: wrap; column-gap: clamp(18px, 3vw, 38px);
+}
+.about-paper .about-chapters { border-block: 1px solid var(--pf-rule); padding-block: 3px; }
+.about-paper :is(.about-actions a, .about-case, .profile-action, .about-chapters button) {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 44px;
+  color: var(--pf-signal); font-size: 15px; font-weight: 550;
+}
+.about-paper :is(.about-actions a, .about-case, .profile-action, .about-chapters button):hover {
+  text-decoration: underline; text-underline-offset: 5px;
+}
+.about-paper .about-actions a:first-child {
+  padding-inline: 19px; border-radius: 5px; background: var(--pf-signal); color: white;
+}
+.about-paper .about-actions a:first-child:hover { background: var(--pf-ink); text-decoration: none; }
+
+.about-paper.profile-studio .profile-section { background: transparent; scroll-margin-top: 76px; }
+.about-paper.profile-studio .profile-section:focus { outline: none; }
+.about-paper .profile-section-inner {
+  width: 100%; padding-block: clamp(30px, 4vw, 58px);
+  grid-template-columns: minmax(150px, .27fr) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 62px);
+}
+.about-paper .profile-section-inner > h2 {
+  color: var(--pf-ink); font: 600 clamp(23px, 2.1vw, 30px)/1.36 var(--about-serif);
+}
+.about-paper .profile-section-inner > h2::before { display: none; }
+.about-paper .about-work > li + li,
+.about-paper .pf-timeline .pf-entry + .pf-entry {
+  border-top: 1px solid var(--pf-rule); margin-top: 26px; padding-top: 28px;
+}
+.about-paper .about-work-head {
+  display: flex; flex-wrap: wrap-reverse; column-gap: 20px; row-gap: 5px;
+  align-items: baseline; justify-content: space-between;
+}
+.about-paper :is(.about-work-head h3, .pf-entry-org) {
+  color: var(--pf-ink); font-size: clamp(18px, 1.55vw, 22px); line-height: 1.5; font-weight: 650;
+  text-wrap: pretty;
+}
+.about-paper .about-work-head span, .about-paper .pf-entry-period {
+  color: var(--pf-ink-soft); font-size: 14px; line-height: 1.6; font-variant-numeric: tabular-nums;
+}
+.about-paper .pf-entry-role { color: var(--pf-signal); font-size: 15px; margin-top: 4px; font-weight: 550; }
+.about-paper .pf-bullets { margin-top: 13px; gap: 7px; }
+.about-paper .pf-bullets li { font-size: 15px; color: #37463f; line-height: 1.85; text-wrap: pretty; }
+.about-paper .pf-bullets li::before { top: .92em; background: #688f7e; }
+.about-paper .pf-bullets strong { color: var(--pf-signal); font-weight: 700; }
+.about-paper .about-case { margin-top: 5px; font-size: 14px; }
+
+.about-paper .pf-timeline .pf-entry {
+  grid-template-columns: minmax(0, 1fr) auto; align-items: baseline;
+  border: 0; padding: 0; margin: 0; background: transparent; border-radius: 0;
+}
+.about-paper .pf-entry-date { grid-area: 1 / 2; }
+.about-paper .pf-entry-kind { display: none; }
+.about-paper .pf-entry-tags { display: flex; flex-wrap: wrap; gap: 14px; }
+.about-paper .pf-awards { margin-top: 28px; }
+.about-paper .pf-awards :is(.pf-label,.pf-award-title) { color: var(--pf-ink); font-size: 15px; }
+.about-paper .pf-award-meta { font-size: 13px; }
+.about-paper .pf-awards .pf-award-grid > div { border-color: var(--pf-rule-strong); }
+
+.about-paper .pf-skills .pf-skill-row {
+  grid-template-columns: minmax(100px, 19%) minmax(0, 1fr);
+  gap: 8px 22px; padding: 17px 0; align-items: baseline;
+}
+.about-paper .pf-skills .pf-skill-row:first-child { padding-top: 0; }
+.about-paper .pf-skill-group { font-size: 16px; font-weight: 600; }
+.about-paper .pf-skills .pf-skill-group-en { display: none; }
+.about-paper .pf-skill-items { font-size: 14px; gap: 6px 20px; }
+.about-paper .pf-skill-items .pf-skill-link, .about-paper #contact .pf-contact-link {
+  color: var(--pf-signal); text-decoration-color: var(--pf-rule-strong); text-underline-offset: 4px;
+}
+.about-paper .pf-skill-link:hover, .about-paper #contact .pf-contact-link:hover {
+  color: var(--pf-ink); text-decoration-color: currentColor;
+}
+.about-paper .profile-action { margin-top: 14px; border: 0; padding: 0; }
+.about-paper #contact .pf-contact-body { color: var(--pf-ink); margin: 0; font-size: 16px; }
+.about-paper #contact .profile-section-body > div { margin-top: 18px; color: var(--pf-ink-soft); }
+.about-paper .profile-tools { color: var(--pf-ink-soft); font-size: 13px; padding-block: 8px 25px; }
+.about-paper .profile-tools summary { cursor: pointer; width: fit-content; padding-block: 12px; }
+.about-paper .profile-tools nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 22px; }
+.about-paper .profile-tools a { color: var(--pf-signal); padding-block: 10px; text-decoration: underline; }
+
+@media (max-width: 820px) {
+  .about-paper .profile-section-inner { grid-template-columns: minmax(0, 1fr); gap: 19px; }
+  .about-paper .profile-section-inner > h2 { position: static; }
+  .about-paper .pf-timeline .pf-entry, .about-paper .pf-skills .pf-skill-row {
+    grid-template-columns: minmax(0, 1fr); gap: 5px;
+  }
+  .about-paper .about-work-head { flex-flow: column-reverse nowrap; align-items: flex-start; }
+  .about-paper .pf-entry-date { grid-area: auto; }
+  .about-paper .pf-skill-items { line-height: 2; }
+}
+@media (max-width: 500px) {
+  .about-paper .about-chapters { justify-content: space-between; column-gap: 3px; }
+  .about-paper .about-chapters button { font-size: clamp(12px, 3.45vw, 15px); }
+  .about-paper .about-intro p { margin-top: 8px; }
+  .about-paper .about-actions a { font-size: 14px; }
+  .about-paper .pf-bullets li { line-height: 1.74; }
+  .about-paper .pf-entry-org, .about-paper .about-work-head h3 { font-size: clamp(17px, 4.85vw, 20px); }
+}

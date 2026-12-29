@@ -10,6 +10,7 @@ import { casePath } from "../lib/galleryNavigation";
 import { assetUrl, cssAssetUrl, loadPortfolio } from "../lib/portfolio";
 import type { PortfolioData, PortfolioProject } from "../types.portfolio";
 import "../orbital-gallery.css";
+import { ProjectIndex } from "../components/portfolio/WorkHome";
 
 function ProjectDirectory({ projects, category, categories, setFilter }: {
   projects: PortfolioProject[]; category: string; categories: string[]; setFilter: (value: string) => void;
@@ -48,7 +49,7 @@ function ProjectDirectory({ projects, category, categories, setFilter }: {
     // Only pop a history entry created by the gallery trigger. Shared links close in place.
     if (state?.fromGallery) return navigate(-1);
     const query = new URLSearchParams(params);
-    query.delete("view");
+    query.set("view", "gallery");
     setParams(query, { replace: true, preventScrollReset: true });
   }
 
@@ -120,6 +121,7 @@ function GalleryRoom({ data }: { data: PortfolioData }) {
     if (value === filter) return;
     const query = new URLSearchParams(params);
     query.delete("project");
+    if (!query.has("view")) query.set("view", "gallery");
     if (value) query.set("category", value);
     else query.delete("category");
     setParams(query, { replace: true, preventScrollReset: true });
@@ -172,9 +174,11 @@ function GalleryRoom({ data }: { data: PortfolioData }) {
 }
 
 export function ProjectsPage() {
+  const [params] = useSearchParams();
+  const gallery = params.has("project") || ["gallery", "directory"].includes(params.get("view") || "");
   const [data, setData] = useState<PortfolioData | null>(null);
   const [loading, setLoading] = useState(true);
-  useDocumentTitle(data ? `项目展厅 · ${data.identity.name}` : "项目展厅");
+  useDocumentTitle(data ? `${gallery ? "项目展厅" : "项目"} · ${data.identity.name}` : "项目");
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -185,10 +189,10 @@ export function ProjectsPage() {
     return () => { active = false; };
   }, []);
 
-  if (data) return <GalleryRoom data={data} />;
+  if (data) return gallery ? <GalleryRoom data={data} /> : <ProjectIndex data={data} />;
   return (
     <main className="gallery-state">
-      <p role="status">{loading ? "正在读取项目展厅…" : "暂时无法读取项目展厅。"}</p>
+      <p role="status">{loading ? "正在读取项目…" : "暂时无法读取项目。"}</p>
       {!loading && <Link to="/">返回首页 →</Link>}
     </main>
   );

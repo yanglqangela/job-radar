@@ -78,7 +78,7 @@ export function HeroSection({ data }: { data: PortfolioData }) {
               <a href={agentHref()} className="pf-text-link pf-text-link--signal">
                 问 Agent
               </a>
-              <Link to="/projects" className="pf-text-link">
+              <Link to="/projects?view=gallery" className="pf-text-link">
                 进入项目展厅
               </Link>
               <Link to="/about" className="pf-text-link">

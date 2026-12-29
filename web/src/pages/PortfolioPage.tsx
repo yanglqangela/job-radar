@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
+import { WorkHome } from "../components/portfolio/WorkHome";
 import { NarrativeHome } from "../components/portfolio/NarrativeHome";
 import { DEFAULT_TITLE, useDocumentTitle } from "../hooks/useDocumentTitle";
 import { loadPortfolio } from "../lib/portfolio";
 import type { PortfolioData } from "../types.portfolio";
 
-export function PortfolioPage() {
+export function PortfolioPage({ tour = false }: { tour?: boolean }) {
+  const { hash } = useLocation();
   const [data, setData] = useState<PortfolioData | null>(null);
   const [loading, setLoading] = useState(true);
   useDocumentTitle(data?.seo?.title || DEFAULT_TITLE);
@@ -51,5 +53,7 @@ export function PortfolioPage() {
     );
   }
 
-  return <NarrativeHome data={data} />;
+  if (hash === "#projects" || hash === "#skills" || hash === "#agent") return <Navigate to={"/" + hash.slice(1)} replace />;
+  if (hash === "#career") return <Navigate to="/unlock" replace />;
+  return tour ? <NarrativeHome data={data} /> : <WorkHome data={data} />;
 }

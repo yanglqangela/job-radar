@@ -1,16 +1,22 @@
-import { type CSSProperties, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, BriefcaseBusiness, CodeXml, MapPin, Send } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { ContactFooter } from "../components/portfolio/ContactFooter";
+import { SectionShell } from "../components/portfolio/SectionShell";
 import { SiteHeader } from "../components/portfolio/SiteHeader";
 import { SkillsSection } from "../components/portfolio/SkillsSection";
 import { TimelineSection } from "../components/portfolio/TimelineSection";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { cssAssetUrl, loadPortfolio } from "../lib/portfolio";
+import { loadPortfolio } from "../lib/portfolio";
 import { workspaceHref } from "../lib/agent";
-import { PortfolioPortrait } from "../components/portfolio/PortfolioPortrait";
 import type { PortfolioData } from "../types.portfolio";
-import "../profile.css";
+import "../about-paper.css";
+
+function jumpTo(id: string) {
+  const section = document.getElementById(id);
+  section?.focus({ preventScroll: true });
+  section?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+}
 
 export function AboutPage() {
   const [data, setData] = useState<PortfolioData | null>(null);
@@ -30,53 +36,70 @@ export function AboutPage() {
 
   if (!data) {
     return (
-      <div className="pf flex min-h-[100dvh] items-center justify-center">
-        <p className="flex items-center gap-3 text-[13px] text-[var(--pf-ink-soft)]">
-          <span className="pf-status-dot" aria-hidden="true" />
-          {loading ? "正在读取经历" : "暂时无法读取经历资料"}
-        </p>
+      <div className="paper-site about-paper min-h-[100dvh] flex flex-col items-center justify-center gap-4">
+        <p role="status">{loading ? "正在读取经历" : "暂时无法读取经历资料"}</p>
+        {!loading && <Link to="/">返回首页</Link>}
       </div>
     );
   }
 
+  const work = data.timeline.items.filter(item => item.kind === "work");
+  const studies = data.timeline.items.filter(item => item.kind === "education");
+  const educationNotes = studies.flatMap(item => item.bullets).join("\n").replaceAll("大学英语六级", "CET-6");
+  const education = {
+    ...data.timeline, title: "教育经历", items: studies,
+    compactItems: data.timeline.compactItems.filter(award => !educationNotes.includes(award.title)),
+  };
+  const hasOverseasCase = data.projects.some(project => project.slug === "dosh-global");
+  const chapters = [
+    ...(work.length ? [["work", "工作经历"]] : []),
+    ...(studies.length || education.compactItems.length ? [["experience", "教育经历"]] : []),
+    ["skills", "专业技能"], ["contact", "求职与作品"],
+  ];
+
   return (
-    <div className="pf profile-studio min-h-[100dvh]">
+    <div className="paper-site profile-studio about-paper">
       <SiteHeader identity={data.identity} contact={data.contact} />
       <main>
-        <section className="profile-masthead" style={{ "--portrait-scene": cssAssetUrl("assets/observatory-walkway.webp") } as CSSProperties}>
-          <div className="profile-hero-inner">
-            <div className="profile-intro">
-              <p className="profile-name-en">{data.identity.nameEn}</p>
-              <h1>{data.identity.name}</h1>
-              <p className="profile-role">{data.identity.headline}</p>
-              {data.identity.location && <p className="profile-location"><MapPin size={15} aria-hidden="true" />{data.identity.location}</p>}
-              <div className="profile-description">
-                {data.hero.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
-              </div>
-              <div className="profile-actions">
-                {data.projects.some((p) => p.slug === "dosh-global") &&
-                  <Link className="profile-action" to="/project/dosh-global">海外站 · 询盘分配 <ArrowUpRight size={16} aria-hidden="true" /></Link>}
-                {data.projects.some((p) => p.slug === "lq-agent") &&
-                  <Link className="profile-action" to="/project/lq-agent">职航 · 网申助手 <ArrowUpRight size={16} aria-hidden="true" /></Link>}
-              </div>
-            </div>
-            <div className="profile-portrait" aria-hidden="true">
-              <PortfolioPortrait compact />
-            </div>
+        <header className="about-intro">
+          <div>
+            <h1>经历与技能</h1>
+            <p>{data.hero.paragraphs[0] || data.identity.headline}</p>
           </div>
-        </section>
-        <nav aria-label="个人资料章节" className="profile-chapters">
-          {[
-            { id: "experience", icon: BriefcaseBusiness, label: "工作与教育" },
-            { id: "skills", icon: CodeXml, label: "专业技能" },
-            { id: "contact", icon: Send, label: "求职与作品" },
-          ].map(({ id, icon: Icon, label }) => <button type="button" key={id} onClick={() => {
-            const target = document.getElementById(id);
-            target?.focus({ preventScroll: true });
-            target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-          }}><Icon size={17} aria-hidden="true" />{label}</button>)}
+          <div className="about-actions">
+            <Link to="/resume">查看简历 <ArrowUpRight size={16} aria-hidden="true" /></Link>
+            <Link to="/projects">全部项目 <ArrowRight size={16} aria-hidden="true" /></Link>
+          </div>
+        </header>
+        <nav aria-label="个人资料章节" className="about-chapters">
+          {chapters.map(([id, label]) =>
+            <button type="button" key={id} onClick={() => jumpTo(id)}>{label}</button>)}
         </nav>
-        <TimelineSection data={data} />
+        {!!work.length && <SectionShell id="work" title="工作经历">
+          <ol className="about-work">
+            {work.map(item => (
+              <li key={`${item.org}-${item.period}-${item.role}`}>
+                <div className="about-work-head">
+                  <h3>{item.org}</h3>
+                  {item.period && <span>{item.period}</span>}
+                </div>
+                <p className="pf-entry-role">{[item.role, item.location].filter(Boolean).join(" · ")}</p>
+                {!!item.bullets.length && <ul className="pf-bullets">
+                  {item.bullets.map(line => <li key={line}>
+                    {line.split(/(\d+(?:\.\d+)?%)/).map((part, i) =>
+                      i % 2 ? <strong key={i}>{part}</strong> : part)}
+                  </li>)}
+                </ul>}
+                {hasOverseasCase && item.org.includes("水华未来") &&
+                  <Link className="about-case" to="/project/dosh-global">
+                    DO&amp;SH 海外站 · 询盘分配 <ArrowRight size={16} aria-hidden="true" />
+                  </Link>}
+              </li>
+            ))}
+          </ol>
+        </SectionShell>}
+        {(!!studies.length || !!education.compactItems.length) &&
+          <TimelineSection data={{ ...data, timeline: education }} />}
         <SkillsSection data={data} />
         <ContactFooter data={data} />
       </main>

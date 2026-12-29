@@ -19,7 +19,7 @@ function ProjectCard({ project, active, index, category }: {
   const kind = isObject ? "object" : "print";
 
   return (
-    <Link to={casePath(project.slug, category)} className="work-card gallery-width" aria-label={`查看${project.name}案例`}
+    <Link to={casePath(project.slug, category) + (category ? "&" : "?") + "view=gallery"} className="work-card gallery-width" aria-label={`查看${project.name}案例`}
       tabIndex={active ? 0 : -1} draggable={false}>
       <div className="work-card-body">
         <p className="work-metadata">

@@ -1,0 +1,117 @@
+.resume-page {
+  --cv-green: #175747;
+  --cv-muted: #475851;
+  --cv-serif: "Noto Serif SC Site", "Songti SC", SimSun, serif;
+  min-height: 100dvh;
+  padding: 0 20px 44px;
+  color: #182721;
+  background: #eef1ef;
+  font: 400 15px/1.72 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  color-scheme: light;
+}
+
+.resume-page > nav, .resume-page .cv-sheet { max-width: 850px; margin-inline: auto; }
+.resume-page > nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--cv-green);
+}
+.resume-page > nav > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.resume-page > nav button {
+  padding: 8px 15px;
+  border-radius: 6px;
+  background: var(--cv-green);
+  color: white;
+}
+.resume-page > nav button:hover { background: #103e33; }
+.resume-page a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.resume-page :is(a, button):focus-visible { outline: 2px solid var(--cv-green); outline-offset: 4px; }
+
+.resume-page .cv-sheet {
+  padding: 46px clamp(28px, 6vw, 60px) 54px;
+  background: white;
+  border: 1px solid #dae2dd;
+}
+.resume-page :is(header, .cv-row) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 18px;
+  flex-wrap: wrap;
+}
+.resume-page header { align-items: flex-end; }
+.resume-page h1 { font: 650 36px/1.25 var(--cv-serif); letter-spacing: .06em; }
+.resume-page .cv-target { margin: 7px 0 1px; font-size: 17px; font-weight: 600; }
+.resume-page header p, .resume-page address { color: var(--cv-muted); }
+.resume-page .cv-target, .resume-page address a, .resume-page h3 a { color: var(--cv-green); }
+.resume-page address { display: grid; text-align: right; font-size: 14px; font-style: normal; }
+.resume-page h2 {
+  margin: 27px 0 13px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #a7bcb2;
+  font: 650 20px/1.35 var(--cv-serif);
+  color: var(--cv-green);
+  letter-spacing: .04em;
+}
+.resume-page article + article { margin-top: 16px; }
+.resume-page h3 { font-size: 16px; line-height: 1.5; font-weight: 650; }
+.resume-page h3 a svg { display: inline; vertical-align: baseline; }
+.resume-page h3 span { margin-left: 1em; color: var(--cv-muted); font-weight: 500; }
+.resume-page .cv-date, .resume-page .cv-tech { color: var(--cv-muted); font-size: 14px; }
+.resume-page .cv-date { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.resume-page article :is(p, ul) { margin-top: 4px; }
+.resume-page article ul { list-style: disc; padding-left: 1.2em; }
+.resume-page .cv-cert { margin-top: 8px; }
+.resume-page li::marker { color: var(--cv-green); }
+
+@media screen and (max-width: 700px) {
+  .resume-page { padding: 0; background: white; }
+  .resume-page > nav { padding: 9px 16px; border-bottom: 1px solid #dae2dd; font-size: 13px; }
+  .resume-page > nav button { padding-inline: 10px; }
+  .resume-page .cv-sheet { padding: 25px clamp(17px, 5vw, 28px) 42px; border: 0; }
+  .resume-page h1 { font-size: 30px; }
+  .resume-page .cv-target { font-size: 16px; }
+  .resume-page :is(header, .cv-row) { display: grid; gap: 3px; }
+  .resume-page address { display: flex; flex-wrap: wrap; gap: 2px 12px; text-align: left; }
+  .resume-page h2 { font-size: 19px; }
+  .resume-page h3 span { display: block; margin-left: 0; }
+  .resume-page .cv-date { font-size: 13px; }
+  .resume-page article + article { margin-top: 21px; }
+}
+
+/* A named page keeps the paper format local to the résumé. */
+@page portfolioResume { size: A4 portrait; margin: 13mm 15mm; }
+@media print {
+  :is(html, body, #root):has(.resume-page) { background: white; }
+  .resume-page {
+    page: portfolioResume;
+    padding: 0;
+    min-height: 0;
+    font-size: 10.5pt;
+    line-height: 1.56;
+    background: white;
+    print-color-adjust: exact;
+  }
+  .resume-page > nav, .resume-page h3 a svg { display: none; }
+  .resume-page .cv-sheet { max-width: none; padding: 0; border: 0; }
+  .resume-page h1 { font-size: 24pt; }
+  .resume-page .cv-target { margin-top: 4pt; font-size: 12pt; }
+  .resume-page h2 { margin: 15pt 0 8pt; padding-bottom: 3pt; font-size: 14pt; break-after: avoid; }
+  .resume-page h3 { font-size: 11.5pt; }
+  .resume-page address, .resume-page .cv-date, .resume-page .cv-tech { font-size: 9.5pt; }
+  .resume-page article { break-inside: avoid; }
+  .resume-page :is(p,li) { text-wrap: pretty; }
+  .resume-page article + article { margin-top: 10pt; }
+  .resume-page article :is(p, ul) { margin-top: 2pt; }
+}

@@ -98,7 +98,7 @@ export function PracticesPage() {
             })}
           </div>
           <nav className="practice-end" aria-label="浏览作品集">
-            <Link to="/projects"><ArrowLeft size={16} aria-hidden="true" /> 项目展厅</Link><Link to="/about">经历与技能 <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link to="/projects?view=gallery"><ArrowLeft size={16} aria-hidden="true" /> 项目展厅</Link><Link to="/about">经历与技能 <ArrowRight size={16} aria-hidden="true" /></Link>
           </nav>
         </div>
       </main>
