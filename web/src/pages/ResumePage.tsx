@@ -26,6 +26,15 @@ function Experience({ items, title }: { items: TimelineItem[]; title: string }) 
   );
 }
 
+// Chromium can drop fragment-only links in a printed PDF. Give each case a public document URL.
+function printedCaseUrl(slug: string) {
+  const base = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? location.href;
+  const url = new URL(base);
+  url.search = new URLSearchParams({ work: slug }).toString();
+  url.hash = "/project/" + encodeURIComponent(slug);
+  return url.href;
+}
+
 function ResumeSheet({ data }: { data: PortfolioData }) {
   const { identity, contact, timeline, projects } = data;
   const github = contact.links.find(link => /^https:\/\/github\.com\//i.test(link.url));
@@ -59,9 +68,10 @@ function ResumeSheet({ data }: { data: PortfolioData }) {
           {selected.map(project => (
             <article key={project.slug}>
               <h3>
-                <Link to={`/project/${project.slug}`}>
+                <Link className="cv-screen-link" to={`/project/${project.slug}`}>
                   {project.name} <ArrowUpRight size={15} aria-hidden="true" />
                 </Link>
+                <a className="cv-print-link" href={printedCaseUrl(project.slug)}>{project.name}</a>
               </h3>
               <p>{project.pitch}</p>
               {(project.role || project.contribution) && <p>{project.role || project.contribution}</p>}

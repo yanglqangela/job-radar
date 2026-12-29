@@ -72,6 +72,7 @@
 .resume-page .cv-date { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .resume-page article :is(p, ul) { margin-top: 4px; }
 .resume-page article ul { list-style: disc; padding-left: 1.2em; }
+.resume-page .cv-print-link { display: none; }
 .resume-page .cv-cert { margin-top: 8px; }
 .resume-page li::marker { color: var(--cv-green); }
 
@@ -103,7 +104,8 @@
     background: white;
     print-color-adjust: exact;
   }
-  .resume-page > nav, .resume-page h3 a svg { display: none; }
+  .resume-page > nav, .resume-page .cv-screen-link { display: none; }
+  .resume-page .cv-print-link { display: inline; text-decoration: underline; text-underline-offset: 2pt; }
   .resume-page .cv-sheet { max-width: none; padding: 0; border: 0; }
   .resume-page h1 { font-size: 24pt; }
   .resume-page .cv-target { margin-top: 4pt; font-size: 12pt; }
