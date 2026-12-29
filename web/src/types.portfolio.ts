@@ -15,8 +15,16 @@ export type PortfolioDecision = {
   detail: string;
 };
 
+export const engineeringTracks = [
+  { id: "backend", label: "后端开发" },
+  { id: "agent", label: "Agent 开发" },
+  { id: "frontend", label: "前端与 CI" },
+] as const;
+
+export type ComparisonRow = { metric: string; before: string; after: string };
+
 export type EngineeringNote = {
-  track: "后端开发" | "Agent 开发";
+  track: typeof engineeringTracks[number]["label"];
   question?: string;
   stage?: string;
   summary?: string;
@@ -24,6 +32,7 @@ export type EngineeringNote = {
   mechanism: string;
   tradeoff: string;
   evidence: string;
+  comparison?: ComparisonRow[];
 };
 
 export type PortfolioBackendFeature = {
@@ -47,8 +56,12 @@ export type PortfolioProject = {
   nameEn?: string;
   year?: string;
   pitch: string;
+  strengths?: PortfolioDecision[];
+  technicalStrengths?: PortfolioDecision[];
   implementation?: string;
   problem?: string;
+  approach?: string;
+  outcome?: string;
   usage?: string;
   role?: string;
   decisions: PortfolioDecision[];
@@ -70,6 +83,7 @@ export type TimelineItem = {
   roleEn?: string;
   location?: string;
   bullets: string[];
+  technicalBullets?: string[];
   tags?: string[];
 };
 
@@ -116,6 +130,8 @@ export type PortfolioData = {
     links: PortfolioLink[];
   };
   hero: {
+    resumeProjects?: { product?: string[]; engineering?: string[] };
+    resumeSkills?: { product?: string[]; engineering?: string[] };
     featured?: Array<{ slug: string; label: string; focus: string; lines: string[] }>;
     eyebrow?: string;
     title?: string;

@@ -6,14 +6,16 @@ import {
 } from "lucide-react";
 import { EngineeringAnalysis, EngineeringOverview, pointSearch } from "../components/portfolio/EngineeringAnalysis";
 import { casePath, galleryPath } from "../lib/galleryNavigation";
+import { casePoints, linkForDirection, selectedDirection } from "../lib/resume";
 import { hasProjectDiagram, ProjectDiagram } from "../components/portfolio/ProjectDiagram";
 import { ProjectGallery } from "../components/portfolio/ProjectGallery";
+import { RequestWalk } from "../components/portfolio/RequestWalk";
 import { ScrollProgress } from "../components/portfolio/ScrollProgress";
 import { SiteHeader } from "../components/portfolio/SiteHeader";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { assetUrl, loadPortfolio } from "../lib/portfolio";
-import { InquiryExample, MatchExample, matchTest } from "../components/portfolio/CaseExamples";
+import { CouponExample, FormExample, InquiryExample, JudgingExample, MatchExample, matchTest } from "../components/portfolio/CaseExamples";
 import { exhibitTitle } from "../lib/exhibits";
 import type { PortfolioData, PortfolioDecision, PortfolioProject } from "../types.portfolio";
 import "../case-study.css";
@@ -35,7 +37,7 @@ function CaseNotes({ notes, stage, link }: { notes: PortfolioDecision[] } & Stag
 
 function BusinessFlow({ steps, stage, link }: { steps: PortfolioDecision[] } & StageLink) {
   const [index, setIndex] = useState(0);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(true);
   const flow = useRef<HTMLElement>(null);
   function choose(number: number) {
     setIndex(number);
@@ -107,8 +109,10 @@ function ProjectLink({ project, category, direction }: {
   const src = project.screenshots.find(shot => shot.src)?.src;
   const [params] = useSearchParams();
   const source = params.get("view");
+  const path = casePath(project.slug, category) +
+    (source ? (category ? "&" : "?") + new URLSearchParams({ view: source }) : "");
   return (
-    <Link to={casePath(project.slug, category) + (source ? (category ? "&" : "?") + new URLSearchParams({view:source}) : "")} data-illuminate>
+    <Link to={linkForDirection(path, selectedDirection(params))} data-illuminate>
       {src && <img src={assetUrl(src)} alt="" loading="lazy" />}
       <div>
         <small>{direction === "prev" ? "← 上一个项目" : "下一个项目 →"}</small>
@@ -139,11 +143,45 @@ function ProjectStack({ stack }: { stack: string[] }) {
 }
 
 const chapters = [
-  { id: "background", title: "项目概览", icon: LayoutPanelTop },
+  { id: "background", title: "业务流程", icon: LayoutPanelTop },
+  { id: "architecture", title: "技术架构", icon: Layers },
   { id: "engineering", title: "实现细节", icon: CodeXml },
-  { id: "architecture", title: "系统架构", icon: Layers },
   { id: "gallery", title: "项目截图", icon: GalleryHorizontal },
 ] as const;
+
+function ProjectStrengths({ project }: { project: PortfolioProject }) {
+  const [params, setParams] = useSearchParams();
+  const direction = selectedDirection(params);
+  const points = casePoints(project, direction);
+  if (!points.length) return <ProjectStory project={project} />;
+  const canSwitch = !!(project.strengths?.length && project.technicalStrengths?.length);
+  return <div className="case-strengths">
+    {canSwitch && <div role="group" aria-label="选择项目亮点">
+      {(["product", "engineering"] as const).map(item =>
+        <button key={item} type="button" aria-pressed={direction === item} onClick={() => {
+          if (direction === item) return;
+          const query = new URLSearchParams(params);
+          if (item === "engineering") query.set("focus", "tech");
+          else query.delete("focus");
+          setParams(query, { replace: true, preventScrollReset: true });
+        }}>{item === "product" ? "产品亮点" : "技术亮点"}</button>)}
+    </div>}
+    <dl aria-live="polite" aria-atomic="true">{points.map(({ title, detail }) =>
+      <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>
+    )}</dl>
+  </div>;
+}
+
+function ProjectStory({ project }: { project: PortfolioProject }) {
+  const parts = [
+    ["难点", project.problem],
+    ["做法", project.approach || project.engineering?.find(note => note.question)?.summary],
+    ["结果", project.outcome || project.highlights[0]],
+  ];
+  return <dl className="case-story">
+    {parts.map(([label, text]) => text && <div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}
+  </dl>;
+}
 
 const chapterFor: Record<string, string> = {
   example: "background", decisions: "background", backend: "architecture", outcomes: "engineering", practice: "engineering",
@@ -242,7 +280,7 @@ function ProjectDetail() {
   const related = data.practices?.filter(entry => entry.projectSlug === project.slug);
   const results = !!(project.highlights.length || project.metrics.length);
   const available = {
-    background: !!(project.problem || project.decisions.length || project.role || project.implementation),
+    background: !!(project.problem || project.decisions.length || project.approach || project.implementation),
     engineering: !!(project.engineering?.length || results || related?.length),
     architecture: !!(diagram || project.architecture?.length || project.backend?.length),
     gallery: !!screenshots.length,
@@ -256,10 +294,12 @@ function ProjectDetail() {
   const [title, subtitle] = exhibitTitle(project);
   const phones = project.slug === "dohx-main" && screenshots.length >= 2;
   const fromGallery = params.get("view") === "gallery";
-  const listing = "/projects" + (category ? "?" + new URLSearchParams({ category }) : "");
+  const direction = selectedDirection(params);
+  const listing = linkForDirection("/projects" + (category ? "?" + new URLSearchParams({ category }) : ""), direction);
   const directory = params.get("view") === "directory";
   function chapterSearch(id: string) {
     const query = new URLSearchParams({ section: id });
+    if (direction === "engineering") query.set("focus", "tech");
     if (category) query.set("category", category);
     if (directory || fromGallery) query.set("view", directory ? "directory" : "gallery");
     return query.toString();
@@ -274,7 +314,11 @@ function ProjectDetail() {
     }}>
     <span>{focus.question}</span><ArrowRight size={18} aria-hidden="true" />
   </Link>;
-  const follow = recommended && featuredTopic(recommended, new URLSearchParams(directory ? "view=directory" : fromGallery ? "view=gallery" : ""));
+  const recommendationParams = new URLSearchParams(directory ? "view=directory" : fromGallery ? "view=gallery" : "");
+  if (direction === "engineering") recommendationParams.set("focus", "tech");
+  const follow = recommended && featuredTopic(recommended, recommendationParams);
+  const example = slug === "dosh-global" ? "试试分配询盘" : slug === "zhixing-code" ? "模拟一次判题"
+    : slug === "lq-agent" ? "试试岗位匹配" : slug === "dohx-main" ? "试算优惠券" : "";
   const usage = project.usage && <div className="case-usage"><h3>实际使用</h3><p>{project.usage}</p></div>;
   return (
     <div className="case-page paper-site">
@@ -306,22 +350,24 @@ function ProjectDetail() {
                   {subtitle && project.nameEn !== subtitle && <span>{subtitle}</span>}
                 </h1>
                 <p className="case-pitch">{project.pitch}</p>
-                {project.role ? <div className="case-role">
-                  <strong>我做了什么</strong><p>{project.role}</p>
-                </div> : usage}
+                <ProjectStrengths project={project} />
                 {!!project.stack.length && <ProjectStack stack={project.stack} />}
                 <div className="case-links">
                   {slug === "skillshub" && <Link to="/skills">我的 Skill 展厅 <ArrowUpRight size={16} aria-hidden="true" /></Link>}
-                  {slug === "dosh-global" && <Link to={{ search: chapterSearch("example") }}
+                  {example && <Link to={{ search: chapterSearch("example") }}
                     onClick={event => {
                       if (section === "example" && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                         event.preventDefault();
                         visitSection("example");
                       }
-                    }}>试试分配询盘 <ArrowDown size={16} aria-hidden="true" /></Link>}
-                  {slug === "lq-agent" && <>
-                    <a href={matchTest} target="_blank" rel="noreferrer">岗位匹配测试代码 <ArrowUpRight size={16} aria-hidden="true" /></a>
-                  </>}
+                    }}>{example} <ArrowDown size={16} aria-hidden="true" /></Link>}
+                  {available.architecture && <Link to={{ search: chapterSearch("architecture") }}
+                    onClick={event => {
+                      if (section === "architecture" && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                        event.preventDefault();
+                        visitSection("architecture");
+                      }
+                    }}>看技术架构 <ArrowDown size={16} aria-hidden="true" /></Link>}
                   {project.links.map(link => <a key={link.url} href={link.url} target="_blank" rel="noreferrer">
                     {link.label} <ArrowUpRight size={16} aria-hidden="true" />
                   </a>)}
@@ -331,7 +377,7 @@ function ProjectDetail() {
                 <div data-phones={phones}>{screenshots.slice(0, phones ? 2 : 1).map(shot =>
                   <img key={shot.src} src={assetUrl(shot.src)} alt={shot.alt || title} fetchpriority="high" />)}</div>
                 <span>查看项目截图（{screenshots.length}）<ArrowRight size={16} aria-hidden="true" /></span>
-              </Link> : slug === "lq-agent" ? <MatchExample interactive />
+              </Link> : slug === "lq-agent" ? <FormExample interactive />
               : project.highlights.length ? <aside className="case-checks">
                 <h2>怎么验证</h2><ul>{project.highlights.slice(0,2).map(line => <li key={line}>{line}</li>)}</ul>
               </aside> : null}
@@ -363,10 +409,16 @@ function ProjectDetail() {
               aria-label={chapter.title}>
               {chapter.id === "background" && <div className="case-overview">
                 <div className="case-brief">
-                  <span className="case-eyebrow">当时的问题</span>
+                  <span className="case-eyebrow">项目手记</span>
                   <h2>{project.implementation || chapter.title}</h2>
-                  {project.problem && <p>{project.problem}</p>}
+                  {!!casePoints(project, direction).length && <ProjectStory project={project} />}
                   {slug === "dosh-global" && <InquiryExample />}
+                  {slug === "dohx-main" && <CouponExample />}
+                  {slug === "zhixing-code" && <JudgingExample />}
+                  {slug === "lq-agent" && <section className="radar-example" id="case-example" tabIndex={-1} aria-label="岗位匹配示例">
+                    <MatchExample interactive />
+                    <a href={matchTest} target="_blank" rel="noreferrer">查看这组数据对应的测试代码 <ArrowUpRight size={16} aria-hidden="true" /></a>
+                  </section>}
                 </div>
                 {!!project.decisions.length && <BusinessFlow steps={project.decisions} stage={focus?.stage} link={focusLink} />}
                 <aside className="case-sidebar">
@@ -376,7 +428,7 @@ function ProjectDetail() {
                     {focus.summary && <p>{focus.summary}</p>}
                     <strong>看看具体做法 <ArrowRight size={17} aria-hidden="true" /></strong>
                   </Link>}
-                  {project.role && usage}
+                  {usage}
                   {!!project.engineering?.length && <EngineeringOverview notes={project.engineering} />}
                   {results && <Link className="case-evidence" to={{ search: chapterSearch("outcomes") }}>
                     <ListChecks size={18} aria-hidden="true" />测试和使用结果 <ArrowUpRight size={16} aria-hidden="true" />
@@ -385,7 +437,7 @@ function ProjectDetail() {
               </div>}
 
               {chapter.id === "engineering" && <>
-                {!!project.engineering?.length && <EngineeringAnalysis notes={project.engineering} contribution={project.contribution} />}
+                {!!project.engineering?.length && <EngineeringAnalysis notes={project.engineering} />}
                 {(results || !!related?.length) && <div className="case-supplement">
                   {results && <details key={section} id="case-outcomes" tabIndex={-1} open={section === "outcomes"}>
                     <summary>测试和使用结果</summary>
@@ -408,6 +460,7 @@ function ProjectDetail() {
               {chapter.id === "architecture" && <div className="case-architecture">
                 {slug === "lq-agent" ? <CareerSystems project={project} /> : <>
                   {diagram && <ProjectDiagram slug={project.slug} expandable />}
+                  <RequestWalk slug={project.slug} />
                   {!!project.architecture?.length && <CaseNotes notes={project.architecture} />}
                 </>}
                 {!!project.backend?.length && <div id="case-backend" tabIndex={-1}>

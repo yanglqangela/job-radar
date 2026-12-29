@@ -52,18 +52,18 @@ examples/profile.example.json  手填 profile 的模板
 
 ## 作品集首页
 
-首页直接展示求职方向、最近两段工作经历和代表项目。工作经历首条 `bullets` 会出现在首页，可用一句话概括实际负责的工作或结果。`hero.featured` 决定首页和公开简历 `#/resume` 中展示的两个项目。打印简历只读取发布内容，不会包含本地草稿。
+首页直接展示求职方向、最近两段工作经历和代表项目。工作经历首条 `bullets` 会出现在首页，可用一句话概括实际负责的工作或结果。`hero.featured` 决定首页和个人展厅的两个代表项目。产品简历 `#/resume` 与技术简历 `#/resume?focus=tech` 分别读取 `hero.resumeProjects.product` 和 `hero.resumeProjects.engineering`，每版最多三项，顺序可以不同。网页简历只读取公开数据。
 
 `#/projects` 按类别展示项目。`#/tour` 和 `#/projects?view=gallery` 保留个人展厅与项目展厅。`#/edit` 支持预览、检查和导出本地草稿。
 
 **手动添加项目**
 
-1. 用 `pitch` 讲一次具体的使用场景，写明谁遇到什么问题、最后能做什么。控制在 52 字以内。
-2. 用 `contribution` 概括自己的分工，`role` 具体写出哪些是自己做的、哪些与同事合作。没有分工资料时两项都可以留空。
-3. 用 `problem` 和 `implementation` 说明一个困难和最终选择，把验证方法与结果写在 `highlights`。在编辑器里检查流程步骤、关键问题和技术说明的关联。
-4. 查看手机预览，核对截图、事实与公开范围。合并到 `content/portfolio.json` 后，按下面的步骤生成并发布。更新代表项目或经历时，记得检查 A4 打印预览。
+1. 用 `pitch` 在 52 字内介绍用户和业务范围。`strengths`、`technicalStrengths` 各写两个不同的亮点，每项包含 `title` 和 `detail`。产品版交代用户要做的决定和规则，技术版交代实现与验证。
+2. 在 `problem`、`approach` 和 `outcome` 里依次写难点、你选的做法和实际结果。区分线上反馈和测试，没测过的数字不写。
+3. 用 `implementation` 概括实现思路，`decisions` 讲业务流程，`architecture` 讲模块如何协作。验证过程和证据放在 `highlights`。见[案例编辑说明](docs/portfolio-editing.md)。
+4. 查看手机预览，核对截图、事实与公开范围。合并到 `content/portfolio.json` 后，按下面的步骤生成并发布。更新代表项目或经历时，检查网页简历里的项目顺序及跳转方向。
 
-DO&SH 和职航的交互示例位于 `web/src/components/portfolio/CaseExamples.tsx`，使用模拟邮件和公开测试用例，不读取真实信件或求职资料。
+DO&SH、职航、帝欧焕新和知行编程的交互示例位于 `web/src/components/portfolio/CaseExamples.tsx`，只使用示例或测试数据。`RequestWalk.tsx` 展示 DO&SH、帝欧焕新、知行编程和 SkillsHub 的业务操作会经过哪些模块。
 
 - **手写部分**：`content/portfolio.json` 里的 hero、项目故事、技能分组、SEO、公开邮箱。改完运行：
   ```bash

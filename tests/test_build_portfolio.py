@@ -61,6 +61,47 @@ def test_implementation_summary_is_optional_and_redacted():
     assert "test@example.org" not in summary
 
 
+def test_story_fields_work_with_older_drafts_and_redact_contact_details():
+    content = make_content()
+    result, _ = build_portfolio(content, None, public_dir=PUBLIC_DIR)
+    for field in ("approach", "outcome"):
+        assert result["projects"][0][field] == ""
+        content["projects"][0][field] = "检查结果 13812345678 test@example.org"
+    for field in ("strengths", "technicalStrengths"):
+        assert result["projects"][0][field] == []
+        content["projects"][0][field] = [
+            {"title": "线索 13812345678", "detail": "核对 test@example.org"},
+            {"title": "缺少正文"},
+        ]
+    result, _ = build_portfolio(content, None, public_dir=PUBLIC_DIR)
+    for field in ("strengths", "technicalStrengths"):
+        assert len(result["projects"][0][field]) == 1
+        point = result["projects"][0][field][0]
+        assert "13812345678" not in point["title"] and "test@example.org" not in point["detail"]
+    for field in ("approach", "outcome"):
+        text = result["projects"][0][field]
+        assert "检查结果" in text
+        assert "13812345678" not in text and "test@example.org" not in text
+
+
+def test_engineering_comparison_only_exports_complete_redacted_rows():
+    content = make_content()
+    content["projects"][0]["engineering"] = [{
+        "track": "前端与 CI", "title": "回归测试", "summary": "保留必需作业",
+        "mechanism": "复用构建产物", "tradeoff": "排队时间另计", "evidence": "比较两组中位数",
+        "comparison": [
+            {"metric": "执行 13812345678", "before": "52 秒", "after": "40 秒", "source": "private"},
+            {"metric": "等待时间", "before": "11 秒"}, None,
+        ],
+    }]
+    result, _ = build_portfolio(content, None, public_dir=PUBLIC_DIR)
+    note = result["projects"][0]["engineering"][0]
+    assert note["track"] == "前端与 CI"
+    assert len(note["comparison"]) == 1
+    row = note["comparison"][0]
+    assert set(row) == {"metric", "before", "after"} and "13812345678" not in row["metric"]
+
+
 def test_pii_is_redacted_in_free_text():
     content = make_content(
         timeline={

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildJourneyStops } from "../web/src/lib/portfolioJourney.ts";
 import { projectSkills, skillSource } from "../web/src/lib/skillGallery.ts";
+import { casePoints, linkForDirection, resumeModel, resumeSelection, selectedDirection } from "../web/src/lib/resume.ts";
 import {
   chooseQuestion, cleanProject, composePitch, newNote, newProject, updateSteps, writingIssues,
 } from "../web/src/lib/projectWriting.ts";
@@ -20,9 +21,81 @@ test("a new case starts empty and examples are never exported as content", () =>
   assert.equal(composePitch("运营", "核对原文", " "), "");
   assert.equal(composePitch(" 运营 ", "核对原文。", " 由本人确认， "), "运营核对原文，由本人确认。");
   const fields = writingIssues(project, [...projects, project]).map(issue => issue.field);
-  for (const field of ["slug", "pitch", "implementation", "decisions", "engineering", "question", "related"]) {
+  for (const field of ["slug", "pitch", "strengths", "technicalStrengths", "problem", "approach", "outcome", "implementation", "decisions", "architecture", "engineering", "question", "related"]) {
     assert.ok(fields.includes(field), field);
   }
+});
+
+test("each resume reads the chosen projects and a different pair of verified highlights", () => {
+  const pm = resumeModel(portfolio, "product");
+  const dev = resumeModel(portfolio, "engineering");
+  assert.notEqual(pm.headline, dev.headline);
+  assert.notDeepEqual(pm.projects, dev.projects);
+  assert.notDeepEqual(pm.work[0].bullets, dev.work[0].bullets);
+  for (const model of [pm, dev]) {
+    assert.deepEqual(model.projects.map(p => p.slug), portfolio.hero.resumeProjects[model.direction]);
+    for (const item of model.projects) {
+      const source = projects.find(p => p.slug === item.slug);
+      assert.deepEqual(item.points, model.direction === "product" ? source.strengths : source.technicalStrengths);
+      assert.equal(item.points.length, 2);
+    }
+  }
+  const modified = structuredClone(portfolio);
+  modified.projects.find(p => p.slug === pm.projects[0].slug).strengths[0].detail += "已修改";
+  assert.notDeepEqual(pm.projects, resumeModel(modified, "product").projects);
+  assert.deepEqual(dev, resumeModel(modified, "engineering"));
+});
+
+test("old entries and renamed or withdrawn projects have safe fallbacks", () => {
+  const draft = structuredClone(portfolio);
+  const first = draft.projects[0];
+  draft.hero.resumeProjects.product = [first.slug, "removed", first.slug];
+  assert.deepEqual(resumeSelection(draft, "product"), [first]);
+  delete first.technicalStrengths;
+  assert.deepEqual(casePoints(first, "engineering"), first.strengths);
+  delete first.strengths;
+  assert.deepEqual(casePoints(first, "product"), []);
+  delete draft.hero.resumeProjects;
+  assert.deepEqual(resumeSelection(draft, "product").map(p => p.slug), draft.hero.featured.map(item => item.slug));
+});
+
+test("direction follows filters without rewriting the engineering tab's track", () => {
+  const path = linkForDirection("/project/sample?track=agent&category=learning", "engineering");
+  const query = new URL(path, "https://example.org").searchParams;
+  assert.equal(selectedDirection(query), "engineering");
+  assert.equal(query.get("track"), "agent");
+  assert.equal(query.get("category"), "learning");
+  assert.equal(selectedDirection(new URLSearchParams("focus=invalid")), "product");
+});
+
+test("editor normalizes optional comparisons and warns on partial data", () => {
+  const p = structuredClone(projects[0]);
+  const row = { metric: " P95 ", before: " 8 ms ", after: " " };
+  p.engineering[0].comparison = [row, { metric: "", before: "", after: "" }];
+  const catalogue = [p, ...projects.slice(1)];
+  assert.deepEqual(writingIssues(p, catalogue).map(issue => issue.field), ["engineering"]);
+  row.after = " 5 ms ";
+  assert.deepEqual(writingIssues(p, catalogue), []);
+  assert.deepEqual(cleanProject(p).engineering[0].comparison, [{ metric: "P95", before: "8 ms", after: "5 ms" }]);
+  assert.equal(p.engineering[0].comparison.length, 2);
+});
+
+test("editor flags incomplete and repeated highlights for each direction", () => {
+  const p = structuredClone(projects[0]);
+  p.strengths[1].title = p.strengths[0].title;
+  p.technicalStrengths[1].detail = " ";
+  assert.deepEqual(writingIssues(p, [p, ...projects.slice(1)]).map(issue => issue.field), ["strengths", "technicalStrengths"]);
+});
+
+test("the editor keeps a concrete story without a separate attribution field", () => {
+  const project = { ...projects[0], role: "", contribution: "", approach: "  核对版本  ", outcome: "  旧合同不能签。 " };
+  const list = [project, ...projects.slice(1)];
+  assert.deepEqual(writingIssues(project, list), []);
+  const clean = cleanProject(project);
+  assert.equal(clean.approach, "核对版本");
+  assert.equal(clean.outcome, "旧合同不能签。");
+  project.outcome = project.approach;
+  assert.deepEqual(writingIssues(project, list).map(issue => issue.field), ["outcome"]);
 });
 
 test("published cases use the same fields and review rules as the editor", () => {
@@ -55,6 +128,9 @@ test("each timeline stop has a single still exhibit and a readable date and orga
   assert.equal(intro.key, "introduction");
   assert.deepEqual(stops.map(stop => stop.study), ["learning", "research", "sleep-watch", "ceramics"]);
   assert.equal(stops.at(-1).organization, "水华未来科技有限公司");
+  const rewritten = structuredClone(portfolio);
+  rewritten.timeline.items.find(item => item.org.includes("水华")).bullets = ["换一种方式介绍产品工作"];
+  assert.equal(buildJourneyStops(rewritten).at(-1).study, "ceramics");
   for (const stop of stops) {
     assert.ok(stop.period && stop.organization && stop.description);
     for (const size of ["", "-sm"]) {

@@ -57,6 +57,14 @@ def test_projects_are_unique_and_have_required_fields():
         assert re.fullmatch(r"[a-z0-9][a-z0-9-]*", project["slug"])
         assert project["name"] and project["pitch"]
         assert project["problem"] and project["implementation"]
+        story = [project[key].strip() for key in ("problem", "approach", "outcome")]
+        assert all(story) and len(set(story)) == 3, project["slug"]
+        for direction in ("strengths", "technicalStrengths"):
+            points = project[direction]
+            assert len(points) == 2
+            assert len({p["title"] for p in points}) == len({p["detail"] for p in points}) == 2
+            assert all(p["title"].strip() and p["detail"].strip() for p in points)
+        assert project["strengths"] != project["technicalStrengths"]
         assert project["decisions"] and project["highlights"]
         assert all(note["title"] and note["detail"] for note in project["decisions"])
         assert isinstance(project["stack"], list)
@@ -70,8 +78,10 @@ def test_each_case_has_a_stack_and_substantiated_engineering_notes():
         assert len({note["title"] for note in notes}) == len(notes)
         for note in notes:
             fields = {"title", "summary", "track", "mechanism", "evidence", "tradeoff"}
-            assert set(note) in (fields, fields | {"question", "stage"})
-            assert note["track"] in {"后端开发", "Agent 开发"}
+            assert set(note) - {"comparison"} in (fields, fields | {"question", "stage"})
+            for row in note.get("comparison", []):
+                assert set(row) == {"metric", "before", "after"} and all(row.values())
+            assert note["track"] in {"后端开发", "Agent 开发", "前端与 CI"}
             assert all(note.values())
         if project["slug"] in {"zhixing-code", "kb-agent", "lq-agent"}:
             assert len({note["track"] for note in notes}) == 2
@@ -100,7 +110,7 @@ def test_case_overviews_use_engineering_topics_and_known_related_projects():
     slugs = {p["slug"] for p in projects}
     for project in projects:
         assert project["related"] in slugs - {project["slug"]}
-        assert not project["contribution"] or project["role"]
+        assert project["architecture"] or project.get("backend"), project["slug"]
         assert "？" not in project["implementation"]
         for note in project["engineering"]:
             assert "？" not in note["title"]
@@ -113,7 +123,7 @@ def test_featured_projects_and_case_questions_match_the_published_content():
     featured = data["hero"]["featured"]
     assert len({item["slug"] for item in featured}) == len(featured) == 2
     for item in featured:
-        assert cases[item["slug"]]["role"]
+        assert cases[item["slug"]]["outcome"]
         assert item["label"].strip() and item["focus"].strip()
         assert len(item["lines"]) == 2 and all(line.strip() for line in item["lines"])
     for project in cases.values():

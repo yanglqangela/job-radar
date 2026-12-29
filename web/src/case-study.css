@@ -220,6 +220,17 @@
 .engineering-detail dd { color: #35454d; }
 .engineering-detail dl > div:last-child { padding: 16px 22px; background: #e4ebe6; border-radius: 8px; }
 .engineering-detail dl > div:last-child dt { color: var(--case-accent); }
+.engineering-comparison {
+  width: 100%; border-collapse: collapse; margin: 0 0 12px; font-size: .94em;
+  font-variant-numeric: tabular-nums; line-height: 1.5;
+}
+.engineering-comparison :is(th,td) {
+  padding: 8px 0 8px 6px; text-align: right; border-bottom: 1px solid #204d4029;
+}
+.engineering-comparison th { font-weight: 500; }
+.engineering-comparison th:first-child { width: 44%; padding-left: 0; text-align: left; }
+.engineering-comparison td { white-space: nowrap; }
+.engineering-comparison td:last-child { font-weight: 650; }
 .case-supplement { max-width: calc((100% - var(--case-gap)) * 2 / 3); margin: 36px 0 0 auto; }
 .case-supplement details { border-block: 1px solid var(--case-line); }
 .case-supplement summary { padding: 15px 0; color: #293c45; cursor: pointer; }

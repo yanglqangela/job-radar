@@ -71,6 +71,9 @@ export function AboutPage() {
             <Link to="/projects">全部项目 <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
         </header>
+        {data.hero.paragraphs.length > 1 && <div className="about-reflection">
+          {data.hero.paragraphs.slice(1).filter(Boolean).map((line, i) => <p key={i}>{line}</p>)}
+        </div>}
         <nav aria-label="个人资料章节" className="about-chapters">
           {chapters.map(([id, label]) =>
             <button type="button" key={id} onClick={() => jumpTo(id)}>{label}</button>)}

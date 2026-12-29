@@ -1,116 +1,153 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, Printer } from "lucide-react";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ArrowUpRight, Github, GraduationCap, Link2, Mail, MapPin } from "lucide-react";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { emailHref, loadPortfolio } from "../lib/portfolio";
+import { resumeModel, resumePath, selectedDirection, type ResumeModel } from "../lib/resume";
 import type { PortfolioData, TimelineItem } from "../types.portfolio";
 import "../resume-print.css";
 
-function Experience({ items, title }: { items: TimelineItem[]; title: string }) {
-  if (!items.length) return null;
-  return (
-    <section>
-      <h2>{title}</h2>
-      {items.map(({ org, period, role, kind, bullets }) => (
-        <article key={`${org}-${period}-${role}`}>
+import { copyText } from "../lib/util";
+
+function Numbers({ text }: { text: string }) {
+  return <>{text.split(/(\d+(?:\.\d+)?%)/).map((part, i) => i % 2 ? <b key={i}>{part}</b> : part)}</>;
+}
+
+function Section({ title, children, more }: { title: string; children: ReactNode; more?: ReactNode }) {
+  return <section className="cv-section">
+    <div className="cv-label"><h2>{title}</h2>{more}</div>
+    <div className="cv-body">{children}</div>
+  </section>;
+}
+
+function Experience({ items }: { items: TimelineItem[] }) {
+  return items.map(({ org, period, location, role, kind, bullets }) =>
+    <article className={kind === "work" ? "cv-work" : "cv-study"} key={org + period + role}>
+      <div className="cv-row">
+        <h3>{org}</h3>
+        {role && <span className="cv-role">{role}</span>}
+        <span className="cv-period">{location && <span>{location}</span>}{period}</span>
+      </div>
+      {kind === "education" ? <p>{bullets.join(" ")}</p> : <>
+        {bullets[0] && <p className="cv-result"><Numbers text={bullets[0]} /></p>}
+        <ul>{bullets.slice(1).map(bullet => <li key={bullet}><Numbers text={bullet} /></li>)}</ul>
+      </>}
+    </article>);
+}
+
+function ResumeSheet({ model }: { model: ResumeModel }) {
+  const { name, nameEn, degree, headline, location, github, email, work, projects, education, certificates } = model;
+  const mail = emailHref(email);
+  const tech = model.direction === "engineering";
+  return <main className="cv-sheet">
+    <header>
+      <div>
+        <div className="cv-name"><h1>{name}</h1>{nameEn && <span lang="en">{nameEn}</span>}</div>
+        <p className="cv-target">{headline}</p>
+        {degree && <p className="cv-degree"><GraduationCap size={18} aria-hidden="true" />{degree}</p>}
+      </div>
+      <address>
+        {location && <span><MapPin size={16} aria-hidden="true" />{location}</span>}
+        {mail && <a href={mail}><Mail size={16} aria-hidden="true" />{email}</a>}
+        {github && <a href={github} target="_blank" rel="noreferrer"><Github size={16} aria-hidden="true" />
+          <span><span className="cv-domain">github.com/</span>{github.replace(/^https:\/\/github.com\//, "")}</span>
+          <ArrowUpRight className="cv-external" size={14} aria-hidden="true" /></a>}
+      </address>
+      {!!model.skills?.length && <ul className="cv-skills" aria-label="专业技能">
+        {model.skills.map(skill => <li key={skill}>{skill}</li>)}
+      </ul>}
+    </header>
+    {!!work.length && <Section title="工作经历"><Experience items={work} /></Section>}
+    {!!projects.length && <Section title="代表项目" more={<Link to={tech ? "/projects?focus=tech" : "/projects"}>
+      全部项目 <ArrowUpRight size={15} aria-hidden="true" /></Link>}>
+      {projects.map(project => {
+        const route = "/project/" + encodeURIComponent(project.slug) + (tech ? "?focus=tech" : "");
+        return <article key={project.slug} className="cv-project">
           <div className="cv-row">
-            <h3>{org}{role && <span>{role}</span>}</h3>
-            {period && <span className="cv-date">{period}</span>}
+            <h3>
+              <Link className="cv-screen-link" to={route} state={{ fromResume: true }}>
+                {project.name}<ArrowUpRight size={17} aria-hidden="true" />
+              </Link>
+            </h3>
+            {tech && <span className="cv-tech">{project.stack.join(" · ")}</span>}
           </div>
-          {kind === "education" ? <p>{bullets.join(" ")}</p> : (
-            <ul>{bullets.map(bullet => <li key={bullet}>{bullet}</li>)}</ul>
-          )}
-        </article>
-      ))}
-    </section>
-  );
+          <p className="cv-scope">{project.pitch}</p>
+          {project.points.length > 0 && <ul>
+            {project.points.map(({ title, detail }) => <li key={title}><strong>{title}</strong>{detail}</li>)}
+          </ul>}
+          {project.fallback && <p>{project.fallback}</p>}
+        </article>;
+      })}
+    </Section>}
+    {(education.length > 0 || certificates.length > 0) && <Section title="教育背景">
+      <Experience items={education} />
+      {!!certificates.length && <p className="cv-cert">职业资格　{certificates.map(item => item.title).join("、")}</p>}
+    </Section>}
+  </main>;
 }
 
-// Chromium can drop fragment-only links in a printed PDF. Give each case a public document URL.
-function printedCaseUrl(slug: string) {
-  const base = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? location.href;
-  const url = new URL(base);
-  url.search = new URLSearchParams({ work: slug }).toString();
-  url.hash = "/project/" + encodeURIComponent(slug);
-  return url.href;
-}
-
-function ResumeSheet({ data }: { data: PortfolioData }) {
-  const { identity, contact, timeline, projects } = data;
-  const github = contact.links.find(link => /^https:\/\/github\.com\//i.test(link.url));
-  const mail = emailHref(contact.email);
-  const education = timeline.items.filter(item => item.kind === "education");
-  const work = timeline.items.filter(item => item.kind === "work");
-  const degree = data.hero.paragraphs.find(line => /在读|届/.test(line) && line.length < 45);
-  const selected = (data.hero.featured ?? []).flatMap(({ slug }) => projects.filter(p => p.slug === slug)).slice(0, 2);
-  const certificates = timeline.compactItems.filter(item => item.kind === "certificate" &&
-    !education.some(entry => entry.bullets.some(line => line.replace("大学英语六级", "CET-6").includes(item.title))));
-
-  return (
-    <main className="cv-sheet">
-      <header>
-        <div>
-          <h1>{identity.name}</h1>
-          {identity.headline && <p className="cv-target">{identity.headline}</p>}
-          {degree && <p>{degree}</p>}
-        </div>
-        <address>
-          {identity.location && <span>{identity.location}</span>}
-          {mail && <a href={mail}>{contact.email}</a>}
-          {github && <a href={github.url}>{github.url.replace(/^https:\/\//, "")}</a>}
-        </address>
-      </header>
-
-      <Experience items={work} title="工作经历" />
-      {selected.length > 0 && (
-        <section>
-          <h2>代表项目</h2>
-          {selected.map(project => (
-            <article key={project.slug}>
-              <h3>
-                <Link className="cv-screen-link" to={`/project/${project.slug}`}>
-                  {project.name} <ArrowUpRight size={15} aria-hidden="true" />
-                </Link>
-                <a className="cv-print-link" href={printedCaseUrl(project.slug)}>{project.name}</a>
-              </h3>
-              <p>{project.pitch}</p>
-              {(project.role || project.contribution) && <p>{project.role || project.contribution}</p>}
-              {project.stack.length > 0 && <p className="cv-tech">{project.stack.slice(0, 6).join(" · ")}</p>}
-            </article>
-          ))}
-        </section>
-      )}
-      <Experience items={education} title="教育背景" />
-      {!!certificates.length && <p className="cv-cert">职业资格 · {certificates.map(item => item.title).join("、")}</p>}
-    </main>
-  );
-}
-
+const positions = new Map<string, number>();
 export function ResumePage() {
   const [data, setData] = useState<PortfolioData | null>();
-  useDocumentTitle(data ? `${data.identity.name} · 个人简历` : "个人简历");
+  const [params] = useSearchParams();
+  const { key } = useLocation();
+  const direction = selectedDirection(params);
+  const model = data && resumeModel(data, direction);
+  const [message, setMessage] = useState("");
+  useEffect(() => { setMessage(""); }, [direction]);
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(""), 2300);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  async function copyResume() {
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.hash = resumePath(direction);
+    try {
+      await copyText(url.href);
+      setMessage("已复制链接");
+    } catch {
+      setMessage("请复制地址栏");
+    }
+  }
+  useDocumentTitle(model ? `${model.name} · ${model.headline} · 个人简历` : "个人简历");
 
   useEffect(() => {
     let active = true;
-    window.scrollTo(0, 0);
-    // Only published content belongs in a shareable printout, even on the editor's computer.
+    // No editor drafts in public pages, downloaded files or printouts.
     loadPortfolio(false).then(result => { if (active) setData(result); });
     return () => { active = false; };
   }, []);
+  useLayoutEffect(() => {
+    if (!data) return;
+    window.scrollTo({ top: positions.get(key) || 0, behavior: "instant" });
+    return () => {
+      positions.set(key, window.scrollY);
+      if (positions.size > 16) positions.delete(positions.keys().next().value!);
+    };
+  }, [data, key]);
 
-  return (
-    <div className="resume-page">
+  return <div className="resume-page" data-direction={direction}>
+    <div className="cv-toolbar">
       <nav aria-label="简历操作">
-        <Link to="/"><ArrowLeft size={16} aria-hidden="true" /> 返回作品集</Link>
-        {data && <button type="button" onClick={() => window.print()}>
-          <Printer size={16} aria-hidden="true" /> 打印 / 另存为 PDF
-        </button>}
+        <Link to="/" className="cv-back"><ArrowLeft size={17} aria-hidden="true" />返回作品集</Link>
+        <div className="cv-directions" role="group" aria-label="按求职方向查看简历">
+          {(["product", "engineering"] as const).map(mode =>
+            <Link key={mode} to={resumePath(mode)} replace aria-current={direction === mode ? "page" : undefined}>
+              {mode === "product" ? "产品简历" : "技术简历"}
+            </Link>)}
+        </div>
+        {model && <div className="cv-actions">
+          <button type="button" className="cv-copy" onClick={copyResume} aria-live="polite">
+            <Link2 size={17} aria-hidden="true" />{message || "复制简历链接"}
+          </button>
+        </div>}
       </nav>
-      {data ? <ResumeSheet data={data} /> : (
-        <main className="cv-sheet" role="status">
-          {data === undefined ? "正在读取简历…" : "暂时无法读取简历，请稍后刷新。"}
-        </main>
-      )}
     </div>
-  );
+    {model ? <ResumeSheet model={model} /> :
+      <main className="cv-sheet" role="status">
+        {data === undefined ? "正在读取简历…" : "暂时无法读取简历，请稍后刷新。"}
+      </main>}
+  </div>;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { CasePreview, CaseWriting, FeaturedEditor, TechnicalWriting, WritingReview } from "../components/portfolio/ProjectWriting";
+import { CasePreview, CaseWriting, FeaturedEditor, ResumeChoices, TechnicalWriting, WritingReview } from "../components/portfolio/ProjectWriting";
 import { cleanProject, newProject, updateSteps } from "../lib/projectWriting";
 import { SiteHeader } from "../components/portfolio/SiteHeader";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -71,7 +71,7 @@ type ProjectNotesProps = {
 
 function ProjectNotes({ kind, items = [], id, onChange }: ProjectNotesProps) {
   const design = kind === "decisions";
-  const heading = design ? "业务流程" : "系统架构";
+  const heading = design ? "业务流程" : "技术架构";
   const noun = design ? "步骤" : "模块";
 
   function changeItem(index: number, field: keyof PortfolioDecision, value: string) {
@@ -224,8 +224,12 @@ export function AdminPage() {
     if (patch.slug && patch.slug !== previous && previous) {
       const slug = patch.slug;
       const featured = current.hero.featured?.map(item => item.slug === previous ? { ...item, slug } : item);
+      const resumeProjects = current.hero.resumeProjects && Object.fromEntries(
+        Object.entries(current.hero.resumeProjects).map(([direction, slugs]) =>
+          [direction, slugs.map(id => id === previous ? slug : id)]),
+      );
       updateDraft({
-        hero: { featured },
+        hero: { featured, resumeProjects },
         projects: projects.map(item => item.related === previous ? { ...item, related: slug } : item),
       });
     } else {
@@ -458,7 +462,7 @@ export function AdminPage() {
                           <ProjectNotes id={`project-${index}-decisions`} kind="decisions" items={project.decisions}
                             onChange={items => updateProject(index, updateSteps(project, items))} />
                           <TechnicalWriting id={`project-${index}`} project={project} change={patch => updateProject(index, patch)} />
-                          <ProjectNotes kind="architecture" items={project.architecture}
+                          <ProjectNotes id={`project-${index}-architecture`} kind="architecture" items={project.architecture}
                             onChange={architecture => updateProject(index, { architecture })} />
                           <div className="pf-editor-image-row">
                             <div className="pf-editor-image-preview">
@@ -523,12 +527,13 @@ export function AdminPage() {
             <input id="editor-headline" className="pf-editor-input" value={current.identity.headline || ""} onChange={(event) => updateDraft({ identity: { headline: event.target.value } })} />
             <label className="pf-editor-label" htmlFor="editor-availability">可用状态</label>
             <input id="editor-availability" className="pf-editor-input" value={current.identity.availability || ""} onChange={(event) => updateDraft({ identity: { availability: event.target.value } })} />
-            <label className="pf-editor-label" htmlFor="editor-title">首屏标题</label>
+            <label className="pf-editor-label" htmlFor="editor-title">首页开场白</label>
             <textarea id="editor-title" className="pf-editor-input pf-editor-textarea pf-editor-textarea--short" value={current.hero.title || ""} onChange={(event) => updateDraft({ hero: { title: event.target.value } })} />
-            <label className="pf-editor-label" htmlFor="editor-paragraphs">个人介绍（每行一段，首段显示在首页，全文显示在经历与技能页）</label>
+            <label className="pf-editor-label" htmlFor="editor-paragraphs">个人介绍（首行是学历与毕业年份，后续段落显示在经历与技能页）</label>
             <textarea id="editor-paragraphs" className="pf-editor-input pf-editor-textarea" value={(current.hero.paragraphs || []).join("\n")} onChange={(event) => updateDraft({ hero: { paragraphs: event.target.value.split("\n") } })} />
             {current.hero.featured && <FeaturedEditor projects={current.projects} featured={current.hero.featured}
               change={featured => updateDraft({ hero: { featured } })} />}
+            <ResumeChoices data={current} change={resumeProjects => updateDraft({ hero: { resumeProjects } })} />
           </article>
 
           <article className="pf-editor-card" data-illuminate>

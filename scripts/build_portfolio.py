@@ -245,6 +245,7 @@ def build_timeline(
             "roleEn": redact(raw.get("roleEn")),
             "location": redact(raw.get("location")),
             "bullets": clean_lines(raw.get("bullets") or []),
+            "technicalBullets": clean_lines(raw.get("technicalBullets") or []),
             "tags": clean_lines(raw.get("tags") or []),
         }
         table = overrides.get(item["kind"], {})
@@ -366,8 +367,12 @@ def build_projects(
             "nameEn": redact(raw.get("nameEn")),
             "year": redact(raw.get("year")),
             "pitch": redact(raw.get("pitch")),
+            "strengths": build_project_notes(raw.get("strengths"))[:2],
+            "technicalStrengths": build_project_notes(raw.get("technicalStrengths"))[:2],
             "implementation": redact(raw.get("implementation")),
             "problem": redact(raw.get("problem")),
+            "approach": redact(raw.get("approach")),
+            "outcome": redact(raw.get("outcome")),
             "usage": redact(raw.get("usage")),
             "role": redact(raw.get("role")),
             "category": redact(raw.get("category")),
@@ -396,17 +401,25 @@ def build_projects(
     return projects
 
 
-def build_engineering_notes(items: Any) -> list[dict[str, str]]:
+def build_engineering_notes(items: Any) -> list[dict[str, Any]]:
     notes = []
     for item in items or []:
         if not isinstance(item, dict):
             continue
         note = {key: redact(item.get(key)) for key in
                 ("track", "title", "mechanism", "tradeoff", "evidence")}
-        if all(note.values()) and note["track"] in {"后端开发", "Agent 开发"}:
+        if all(note.values()) and note["track"] in {"后端开发", "Agent 开发", "前端与 CI"}:
             for key in ("summary", "question", "stage"):
                 if text := redact(item.get(key)):
                     note[key] = text
+            comparisons = []
+            for row in item.get("comparison") or []:
+                if isinstance(row, dict):
+                    entry = {key: redact(row.get(key)) for key in ("metric", "before", "after")}
+                    if all(entry.values()):
+                        comparisons.append(entry)
+            if comparisons:
+                note["comparison"] = comparisons
             notes.append(note)
     return notes
 

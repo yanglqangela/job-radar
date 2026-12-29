@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, GripHorizontal, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, GripHorizontal } from "lucide-react";
 import { assetUrl } from "../../lib/portfolio";
 import type { PortfolioProject } from "../../types.portfolio";
 import { exhibitTitle, studyFor } from "../../lib/exhibits";
@@ -29,9 +29,6 @@ function ProjectCard({ project, active, index, category }: {
           <span>{name}</span>{alias && alias !== name && <em lang={alias === project.nameEn ? "en" : "zh"}>{alias}</em>}
         </h2>
         <p className="work-pitch">{project.pitch}</p>
-        {project.contribution && <p className="work-credit">
-          <UserRound size={15} aria-hidden="true" /><span className="sr-only">我的分工</span>{project.contribution}
-        </p>}
         {project.stack.length > 0 ? <ul className="work-tools" aria-label="核心技术栈">
           {project.stack.slice(0, 4).map((tag) => <li key={tag}>{tag}</li>)}
         </ul> : project.implementation && <p className="work-implementation">{project.implementation}</p>}

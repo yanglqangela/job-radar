@@ -98,7 +98,6 @@ function ProjectDirectory({ projects, category, categories, setFilter }: {
                 <span className="gallery-directory-name">{project.name}</span>
                 <span className="gallery-directory-info">
                   <span>{project.implementation || project.pitch}</span>
-                  {project.contribution && <span className="gallery-directory-role">{project.contribution}</span>}
                   {!!project.stack.length && <span className="gallery-directory-stack">{project.stack.slice(0, 3).join(" · ")}</span>}
                 </span>
                 <ArrowUpRight className="directory-link-arrow" size={18} aria-hidden="true" />
