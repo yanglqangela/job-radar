@@ -35,7 +35,16 @@
   inset: 11% 16% 24%; place-items: center; overflow: hidden;
 }
 .portal-exhibit[data-object="false"] img { object-position: center; }
-.portal-label { display: flex; align-items: center; gap: 12px; max-width: 100%; text-shadow: 0 1px 4px #020712, 0 0 14px #081421; }
+.portal-caption { display: grid; justify-items: center; gap: clamp(10px, 2svh, 20px); max-width: 100%; isolation: isolate; position: relative; }
+.portal-caption::before {
+  content: ""; position: absolute; z-index: -1; inset: -38% -32%; pointer-events: none;
+  background: radial-gradient(ellipse, #091220aa, #09122055 44%, transparent 72%);
+}
+.portal-label {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px 12px; max-width: 100%;
+  text-shadow: 0 1px 4px #020712, 0 0 14px #081421;
+}
+.portal-label p { width: 100%; color: #f6e9d7; font-size: clamp(14px,1.12vw,17px); line-height: 1.6; text-wrap: balance; }
 .portal-label span { font: 12px ui-monospace, monospace; color: var(--journey-gold); white-space: nowrap; }
 .portal-label strong { font: 550 clamp(19px,2.1vw,29px)/1.35 "Noto Serif SC Site",serif; overflow-wrap: anywhere; }
 .portal-invite {
@@ -51,21 +60,45 @@
 .portal-next { right: 0; }
 .portal-stage button:active { background: #876b40; }
 @media (prefers-reduced-motion: no-preference) {
-  .portal-exhibit { animation: portal-arrival .4s cubic-bezier(.2,.72,.3,1) both; }
-  @keyframes portal-arrival { from { opacity: 0; transform: translateY(-12px) scale(.93); } }
+  .portal-exhibit { transform-origin: center bottom; animation: portal-arrival .46s cubic-bezier(.2,.72,.3,1) both; }
+  @keyframes portal-arrival { from { opacity: .3; transform: translateY(-10px) scale(.95); } }
+  .portal-beam { animation: portal-light .6s ease-out; transform-origin: 50% 0; }
+  @keyframes portal-light {
+    from { opacity: .4; transform: scaleX(.55); }
+    60% { opacity: 1; transform: scaleX(1.12); }
+  }
   .portal-showpiece { transition: transform .35s; }
   .museum-entrance:is(:hover,:focus-visible) .portal-showpiece { transform: translateY(-4px) scale(1.025); }
 }
-@media (max-width: 660px), (max-width: 900px) and (orientation: portrait) {
-  .portal-stage { width: min(100%, 51svh); }
-  .portal-showpiece { width: 85%; }
-  .portal-label { max-width: 86%; }
+@media (max-width: 660px) and (min-height: 531px), (max-width: 900px) and (orientation: portrait) {
+  .portal-stage, .museum-entrance { height: 100%; width: 100%; }
+  .museum-entrance { grid-template-rows: 52% 48%; gap: 0; align-items: center; }
+  .portal-stage button { top: 26%; }
+  .portal-showpiece { width: min(84%, 47svh, 535px); }
+  .portal-caption {
+    justify-self: end; justify-items: start; width: 54%; text-align: left;
+    align-self: start; margin-top: min(4svh,36px);
+  }
+  .portal-label { display: grid; justify-content: start; row-gap: 7px; }
+  .portal-label span { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .portal-label span::after { content: ""; width: 36px; height: 1px; background: #e8ce9e8c; }
+  .portal-label strong { font-size: clamp(18px,5.4vw,28px); }
+  .portal-label p { font-size: clamp(13px,3.9vw,18px); max-width: 16em; }
+  .portal-invite { gap: 10px; padding-inline: clamp(10px,3vw,18px); }
+}
+@media (max-height: 710px) and (orientation: portrait) {
+  .portal-caption { margin-top: 1svh; gap: 9px; }
+  .portal-label { row-gap: 3px; }
+  .portal-label p { line-height: 1.45; }
+  .portal-invite { min-height: 44px; font-size: 14px; gap: 6px; }
 }
 @media (max-height: 530px) and (orientation: landscape) {
   .portal-stage { width: min(90%, 70svh); }
   .portal-showpiece { width: 72%; }
   .portal-stage button { top: 30%; }
   .portal-label strong { font-size: 16px; }
+  .portal-label p { display: none; }
+  .portal-caption { gap: 5px; }
   .museum-entrance { gap: 4px; }
   .portal-invite { font-size: 13px; min-height: 40px; }
 }

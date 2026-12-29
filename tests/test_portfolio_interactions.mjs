@@ -73,8 +73,9 @@ test("a single tap has a distinct departure, a forward step and a two-foot landi
       elapsed += dt;
     } while (pose.active && elapsed < 2000);
     assert.deepEqual([...seen], ["start", "stride", "settle", "still"]);
-    assert.ok(elapsed >= 1150 && elapsed < 1300);
+    assert.ok(elapsed >= 1300 && elapsed < 1450);
     assert.equal(pose.frame, 120);
+    assert.ok(Math.abs(pose.ground - 1) < 1e-6);
   }
 });
 
@@ -91,11 +92,27 @@ test("the stride cannot run in reverse, including a change of mind mid-step", ()
         if (previous?.state === "settle" && pose.state === "settle") {
           assert.ok(pose.frame >= previous.frame);
         }
-        if (previous) assert.ok((pose.ground - previous.ground + 1) % 1 < .1);
-        if (i > turn + 110) assert.equal(pose.active, false);
+        if (previous) assert.ok(pose.ground >= previous.ground && pose.ground - previous.ground < .1);
+        if ((i - turn) * Math.min(dt, 80) > 1000) assert.equal(pose.active, false);
         previous = pose;
       }
     }
+  }
+});
+
+test("the floor follows the support foot and holds still after a short step", () => {
+  const gait = createGait();
+  for (let step = 0; step < 2; step++) {
+    const anchor = gait(0, 20, false).ground;
+    const offset = step ? -.024 : .024;
+    let pose;
+    for (let i = 0; i < 20; i++) pose = gait(i === 0 ? .06 : 0, 20, false);
+    assert.ok(Math.abs(pose.ground - anchor - (.297 - offset) / 1.164) < 1e-6);
+    for (let i = 0; i < 24; i++) pose = gait(0, 20, false);
+    assert.ok(Math.abs(pose.ground - anchor - (.582 - 2 * offset) / 1.164) < 1e-6);
+    assert.equal(pose.active, false);
+    assert.deepEqual(gait(-1, 32, false), pose);
+    assert.deepEqual(gait(0, 240, false), pose);
   }
 });
 

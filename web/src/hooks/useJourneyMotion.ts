@@ -24,7 +24,7 @@ export function useJourneyMotion(
     const actor = createJourneyActor(surface, schedule);
     const runway = viewport.querySelector<HTMLElement>(".journey-runway");
     let frame = 0;
-    let breath = 0;
+    let footfall = "";
     let time = 0;
     let station = -1;
     let target = 0;
@@ -38,7 +38,6 @@ export function useJourneyMotion(
     let targetY = 0;
 
     function schedule() {
-      window.clearTimeout(breath);
       if (!frame && !document.hidden) frame = requestAnimationFrame(draw);
     }
 
@@ -54,13 +53,13 @@ export function useJourneyMotion(
         movedAt = performance.now();
       }
       target = next;
-      if (target > 0 && !motion.matches) actor.prepare();
+      if (delta > 0 && target < end && !motion.matches) actor.prepare();
       schedule();
     }
 
     function draw(now: number) {
       frame = 0;
-      const dt = time ? Math.min(80, now - time) : 16;
+      const dt = time ? now - time : 16;
       time = now;
       const blend = motion.matches ? 1 : 1 - Math.exp(-dt / 85);
       const before = progress;
@@ -103,22 +102,24 @@ export function useJourneyMotion(
       const distance = pan?.to === end && movement > 0 ? .08 : movement;
       const pose = gait(distance, dt, !animate || !inStory);
       if (animate && inStory) movement = 0;
-      if (animate && station > 0) actor.draw(pose.frame, pose.active);
+      if (pose.active) actor.draw(pose.frame);
       else actor.reset();
-      if (runway) runway.style.setProperty("--footfall", pose.ground.toFixed(4));
+      const phase = (pose.ground % 1).toFixed(4);
+      if (runway && phase !== footfall) {
+        footfall = phase;
+        runway.style.setProperty("--footfall", phase);
+      }
 
       if (pan || progress !== target || pose.active || x !== targetX || y !== targetY) {
         schedule();
       } else {
         time = 0;
-        if (animate && inStory) {
-          breath = window.setTimeout(() => { time = now; schedule(); }, 115);
-        }
       }
     }
 
     travel.current = (index, offset = 0) => {
       const dest = clamp((offset ? pan?.to ?? index : index) + offset, end);
+      if (dest === station && Math.abs(target - dest) < .002) return dest;
       const bounds = container.getBoundingClientRect();
       const distance = bounds.height - viewport.offsetHeight;
       const goingBack = dest < target;
@@ -127,8 +128,8 @@ export function useJourneyMotion(
       const walking = !goingBack && station > 0 && dest < end;
       pan = motion.matches ? null : {
         from: progress, to: dest, start, station: Math.max(0, station),
-        duration: goingBack ? 360 : approach ? 780 : walking ? 1140 : 680,
-        switchAt: start + (goingBack ? 180 : approach ? 720 : 340),
+        duration: goingBack ? 360 : approach ? 875 : walking ? 1330 : dest < end ? 1580 : 830,
+        switchAt: start + (goingBack ? 180 : approach ? 820 : walking ? 410 : 250),
       };
       // Move the actual scroll anchor once. Wheel/touch input can interrupt
       // this camera move immediately without a racing browser smooth scroll.
@@ -149,17 +150,14 @@ export function useJourneyMotion(
       schedule();
     }
     function reset() {
-      window.clearTimeout(breath);
       cancelAnimationFrame(frame);
       time = frame = movement = 0;
       pan = null;
       gait(0, 0, true);
-      if (!document.hidden && !motion.matches) actor.prepare();
+      actor.reset();
+      if (target > 0 && target < end && !document.hidden && !motion.matches) actor.prepare();
       resetLook();
     }
-    const preload = window.setTimeout(() => {
-      if (!motion.matches && !document.hidden) actor.prepare();
-    }, 80);
     const resize = new ResizeObserver(measure);
     resize.observe(container);
     resize.observe(scene);
@@ -185,8 +183,6 @@ export function useJourneyMotion(
       document.removeEventListener("visibilitychange", reset);
       motion.removeEventListener("change", reset);
       cancelAnimationFrame(frame);
-      window.clearTimeout(preload);
-      window.clearTimeout(breath);
       actor.dispose();
     };
   }, [route, stage, canvas, end, initial, setStation]);

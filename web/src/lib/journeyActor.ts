@@ -9,11 +9,16 @@ async function download(name: string, init?: RequestInit) {
   return response.blob();
 }
 
-// Request the small sheet alongside the home page data. Keep only compressed
-// bytes between visits, never a canvas or a bitmap that another view may close.
-export function primeJourneyPreview() {
+function conserveResources() {
+  const device = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+  return device.connection?.saveData || (device.deviceMemory ?? 8) <= 4;
+}
+
+// Cache only compressed bytes between visits, never another view's bitmap.
+export function primeJourneyPreview(onDemand = false) {
   if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  return preview ??= download("navigator-preview.avif").catch(() => null);
+  if (!onDemand && conserveResources()) return;
+  return preview ??= download("navigator-preview.avif?v=448", { priority: "low" }).catch(() => null);
 }
 
 async function decode(blob: Blob): Promise<Sheet> {
@@ -41,28 +46,15 @@ export function createJourneyActor(canvas: HTMLCanvasElement, wake: () => void) 
   let full: Sheet | undefined;
   let light: Sheet | undefined;
   let requested = false;
+  let upgrading = false;
   let last = -1;
+  const compactMode = conserveResources();
 
-  function prepare() {
-    if (!context || requested || controller.signal.aborted) return;
-    requested = true;
+  function upgrade() {
+    if (upgrading || controller.signal.aborted) return;
+    upgrading = true;
     const compact = matchMedia("(max-width: 600px)").matches;
     const name = compact ? "navigator-stride-sm.webp" : "navigator-stride.webp";
-    primeJourneyPreview()?.then(async blob => {
-      if (controller.signal.aborted) return;
-      if (!blob) {
-        preview = undefined; // Retry on a future visit, never twice on this page.
-        return;
-      }
-      if (full) return;
-      const sheet = await decode(blob);
-      if (controller.signal.aborted || full || sheet.width !== 140 * 9 || sheet.height !== 320 * 8) {
-        release(sheet);
-        return;
-      }
-      light = sheet;
-      wake();
-    }).catch(() => { /* Browsers without AVIF still get the WebP animation. */ });
     download(name, { signal: controller.signal, priority: "low" }).then(decode).then(sheet => {
       if (controller.signal.aborted || sheet.width !== (compact ? 196 : 224) * 18
         || sheet.height !== (compact ? 448 : 512) * 8) {
@@ -75,6 +67,25 @@ export function createJourneyActor(canvas: HTMLCanvasElement, wake: () => void) 
     }).catch(() => { /* Keep the preview or standing portrait while offline. */ });
   }
 
+  function prepare() {
+    if (!context || requested || controller.signal.aborted || document.hidden) return;
+    requested = true;
+    primeJourneyPreview(true)?.then(async blob => {
+      if (controller.signal.aborted) return;
+      if (!blob) {
+        preview = undefined;
+        return upgrade();
+      }
+      const sheet = await decode(blob);
+      if (controller.signal.aborted || sheet.width !== 196 * 9 || sheet.height !== 448 * 8) {
+        release(sheet);
+        return upgrade();
+      }
+      light = sheet;
+      wake();
+    }).catch(upgrade); // WebP fallback for browsers without AVIF.
+  }
+
   function dropPreview() {
     release(light);
     light = undefined;
@@ -82,15 +93,16 @@ export function createJourneyActor(canvas: HTMLCanvasElement, wake: () => void) 
   }
 
   function reset() {
+    if (full && light) dropPreview();
+    if (last === -1 && canvas.hidden) return;
     last = -1;
     canvas.hidden = true;
   }
 
-  function draw(frame: number, walking: boolean) {
-    // Upgrade at a planted pose. The preview contains every other frame of
-    // the exact same walk. Its idle pose is the sharp, separate poster.
-    if (full && light && (!walking || last === -1)) dropPreview();
-    if (light && !walking) return reset();
+  function draw(frame: number) {
+    // The preview has the same resolution as the mobile 60 fps sheet.
+    // Upgrade only on a real step, between poses with the canvas hidden.
+    if (!upgrading && !compactMode) upgrade();
     const sheet = light ?? full;
     if (!sheet || !context) return;
     const index = light ? Math.floor(frame / 2) : frame;
@@ -107,7 +119,7 @@ export function createJourneyActor(canvas: HTMLCanvasElement, wake: () => void) 
     context.drawImage(sheet, index % columns * width, Math.floor(index / columns) * height,
       width, height, 0, 0, width, height);
     last = index;
-    canvas.hidden = false;
+    if (canvas.hidden) canvas.hidden = false;
   }
 
   return {
