@@ -31,47 +31,68 @@ async def build_catalog() -> dict:
     }
 
 
+def _reply(rid, *, result=None, error=None):
+    response = {"jsonrpc": "2.0", "id": rid}
+    if error:
+        response["error"] = {"code": error[0], "message": error[1]}
+    else:
+        response["result"] = result
+    sys.stdout.buffer.write((json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8"))
+    sys.stdout.buffer.flush()
+
+
 def serve_catalog():
-    """入口不导入浏览器、SDK、数据库或网络包，不创建本机状态。"""
+    """工具发现、根目录变化通知和心跳都不启动网络、数据库或浏览器。"""
     with open(_catalog_path(), encoding="utf-8") as f:
         catalog = json.load(f)
+    empty = {"resources/list": "resources", "resources/templates/list": "resourceTemplates",
+             "prompts/list": "prompts"}
     handshake = []
     for raw in sys.stdin.buffer:
+        if not raw.strip():
+            continue
         try:
             msg = json.loads(raw)
         except (ValueError, RecursionError):
-            return handshake, raw
-        if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0":
-            return handshake, raw
-        method = msg.get("method")
-        args = msg.get("params") or {}
-        if not isinstance(args, dict):
-            return handshake, raw
-        if method == "notifications/initialized" and len(handshake) == 1 and "id" not in msg:
-            handshake.append(raw)
+            _reply(None, error=(-32700, "Parse error"))
             continue
-        if not isinstance(msg.get("id"), (str, int)):
-            return handshake, raw
-        if method == "initialize" and not handshake:
-            if not all(key in args for key in ("protocolVersion", "capabilities", "clientInfo")):
-                return handshake, raw
+        if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
+            _reply(None, error=(-32600, "Invalid request"))
+            continue
+        rid, method, args = msg.get("id"), msg["method"], msg.get("params") or {}
+        if rid is None:
+            if method == "notifications/initialized" and len(handshake) == 1:
+                handshake.append(raw)
+            # 此时没有运行中请求，也不订阅客户端的文件系统根目录或其他资源。
+            continue
+        if not isinstance(rid, (str, int)) or isinstance(rid, bool):
+            _reply(None, error=(-32600, "Invalid request"))
+            continue
+        if not isinstance(args, dict):
+            _reply(rid, error=(-32602, "Invalid params"))
+        elif method == "initialize" and not handshake:
+            if not (isinstance(args.get("capabilities"), dict) and isinstance(args.get("clientInfo"), dict)
+                    and all(isinstance(args["clientInfo"].get(k), str) for k in ("name", "version"))
+                    and isinstance(args.get("protocolVersion"), str)):
+                _reply(rid, error=(-32602, "Invalid initialization parameters"))
+                continue
             result = catalog["initialize"].copy()
             if args["protocolVersion"] in catalog["versions"]:
                 result["protocolVersion"] = args["protocolVersion"]
             handshake.append(raw)
-        elif method == "tools/list" and len(handshake) == 2 and not args.get("cursor"):
-            result = catalog[method]
+            _reply(rid, result=result)
         elif method == "ping":
-            result = {}
-        elif method in ("resources/list", "resources/templates/list", "prompts/list") and len(handshake) == 2:
-            # 本服务不暴露任何资源或提示词。保持空闲客户端无需加载 Python 依赖。
-            result = {{"resources/list": "resources", "resources/templates/list": "resourceTemplates",
-                       "prompts/list": "prompts"}[method]: []}
-        else:
+            _reply(rid, result={})
+        elif len(handshake) != 2:
+            _reply(rid, error=(-32600, "Initialization required"))
+        elif method == "tools/list":
+            _reply(rid, result=catalog[method])
+        elif method in empty:
+            _reply(rid, result={empty[method]: []})
+        elif method == "tools/call":
             return handshake, raw
-        response = {"jsonrpc": "2.0", "id": msg["id"], "result": result}
-        sys.stdout.buffer.write((json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8"))
-        sys.stdout.buffer.flush()
+        else:
+            _reply(rid, error=(-32601, "Method not found"))
     return None
 
 

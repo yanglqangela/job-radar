@@ -1,6 +1,8 @@
 """只用合成岗位。浏览器上下文在首次导航前拦截所有网络请求。"""
 import asyncio
 import json
+from io import BytesIO
+from types import SimpleNamespace
 from dataclasses import replace
 from pathlib import Path
 import os
@@ -32,6 +34,36 @@ def test_render_escapes_hostile_titles_and_never_loads_remote_content():
     malicious = replace(P, title='后端开发<img src=x onerror="alert(1)">')
     html = review_html(assess(malicious))
     assert "&lt;img" in html and "<img" not in html and "default-src 'none'" in html
+
+
+def test_catalog_ignores_workspace_notifications_until_a_real_tool_call(monkeypatch):
+    from radar_stdio import serve_catalog
+
+    client_info = {"name": "test", "version": "1"}
+    def request(method, rid=None, params=None):
+        msg = {"jsonrpc": "2.0", "method": method, "params": params or {}}
+        if rid is not None:
+            msg["id"] = rid
+        return json.dumps(msg).encode() + b"\n"
+
+    init = request("initialize", 1, {"protocolVersion": "2025-06-18", "clientInfo": client_info, "capabilities": {}})
+    ready = request("notifications/initialized")
+    first = request("tools/call", 6, {"name": "list_jobs", "arguments": {}})
+    data = BytesIO(b"\n" + init + ready + request("notifications/roots/list_changed") + request("tools/list", 2)
+                   + request("resources/list", 3) + request("ping", 4) + request("no/such/method", 5)
+                   + first + request("ping", 7))
+    result = BytesIO()
+    with monkeypatch.context() as m:
+        m.setattr(sys, "stdin", SimpleNamespace(buffer=data))
+        m.setattr(sys, "stdout", SimpleNamespace(buffer=result))
+        assert serve_catalog() == ([init, ready], first)
+    assert data.readline() == request("ping", 7)
+    rows = [json.loads(line) for line in result.getvalue().splitlines()]
+    assert [r["id"] for r in rows] == [1, 2, 3, 4, 5]
+    assert rows[0]["result"]["protocolVersion"] == "2025-06-18"
+    assert len(rows[1]["result"]["tools"]) == 6
+    assert rows[2]["result"] == {"resources": []}
+    assert rows[4]["error"]["code"] == -32601
 
 
 def test_catalog_is_generated_from_exact_tool_schema():
