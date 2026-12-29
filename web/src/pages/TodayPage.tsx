@@ -1,11 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { JobCard } from "../components/JobCard";
 import { useApp } from "../lib/appContext";
 import { storage, type Marks } from "../lib/storage";
 import { clsx, formatDate, relativeTime } from "../lib/util";
+import { currentJobs } from "../lib/campus";
 import type { Job } from "../types";
 
-type Filter = "all" | "favorite" | "applied";
+type Filter = "all" | "favorite" | "applied" | "archive";
 
 export function TodayPage() {
   const { session, meta, refresh, toast } = useApp();
@@ -13,21 +14,34 @@ export function TodayPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [refreshing, setRefreshing] = useState(false);
 
-  const jobs = session?.digest.jobs ?? [];
-  const runDate = session?.digest.runDate ?? "";
-  const todayCount = jobs.filter((j) => j.date === runDate).length;
+  const [role, setRole] = useState("");
+  const [region, setRegion] = useState("");
+  const [kind, setKind] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    const timer = window.setInterval(update, 60000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+  const digest = session?.digest;
+  const jobs = useMemo(() => digest?.jobs ?? [], [digest]);
+  const fresh = useMemo(() => currentJobs(digest, now), [digest, now]);
+  const current = new Set(fresh.map(job => job.id));
+  const runDate = digest?.runDate ?? "";
+  const picked = fresh.filter(job => !marks.applied[job.id] && !marks.hidden?.includes(job.id));
+  const pool = filter === "all" ? picked :
+    jobs.filter(job => filter === "favorite" ? marks.favorites.includes(job.id)
+      : filter === "applied" ? marks.applied[job.id] : !current.has(job.id));
+  const filtered = pool.filter(job =>
+    (!role || job.category === role) && (!kind || job.campus?.kind === kind)
+    && (!region || (region === "川渝" ? job.campus?.regional : job.campus && !job.campus.regional)));
+  if (filter !== "all") filtered.sort((a, b) => b.date.localeCompare(a.date));
 
-  const filtered = useMemo(() => {
-    let list = jobs;
-    if (filter === "favorite") list = list.filter((j) => marks.favorites.includes(j.id));
-    if (filter === "applied") list = list.filter((j) => Boolean(marks.applied[j.id]));
-    return [...list].sort((a, b) => {
-      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
-      return (b.match?.score ?? 0) - (a.match?.score ?? 0);
-    });
-  }, [jobs, filter, marks]);
-
-  const groups = useMemo(() => {
+  function groupJobs() {
     const map = new Map<string, Job[]>();
     for (const job of filtered) {
       const key = job.date || "未分组";
@@ -35,7 +49,8 @@ export function TodayPage() {
       map.get(key)!.push(job);
     }
     return [...map.entries()];
-  }, [filtered]);
+  }
+  const groups = groupJobs();
 
   function toggleFavorite(job: Job) {
     setMarks((prev) => {
@@ -72,6 +87,7 @@ export function TodayPage() {
     setRefreshing(true);
     try {
       await refresh();
+      setNow(Date.now());
       toast("已同步最新数据", "success");
     } catch (err) {
       toast((err as Error).message || "刷新失败", "error");
@@ -84,9 +100,9 @@ export function TodayPage() {
     <div className="radar-today">
       <div className="radar-heading">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight">今日岗位</h1>
+          <h1 className="text-lg font-semibold tracking-tight">校招与实习</h1>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            {meta?.lastRunAt ? `更新于 ${relativeTime(meta.lastRunAt)}` : "尚未同步"}
+            {meta?.lastRunAt ? `核验于 ${relativeTime(meta.lastRunAt)}` : "尚未同步"}
             {runDate && ` · ${runDate}`}
           </p>
         </div>
@@ -96,14 +112,14 @@ export function TodayPage() {
       </div>
 
       <div className="radar-stats">
-        <Stat label="今日新增" value={todayCount} />
-        <Stat label="库中岗位" value={jobs.length} />
-        <Stat label="已投递" value={Object.keys(marks.applied).length} />
+        <Stat label="本轮待看" value={picked.length} />
+        <Stat label="川渝可选" value={picked.filter(job => job.campus?.regional).length} />
+        <Stat label="标记已投" value={Object.keys(marks.applied).length} />
       </div>
 
       {session?.digest.run.status !== "ok" && session?.digest.run.status !== undefined && (
         <div className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-          最近一次抓取为降级模式：
+          上次同步未能核对所有来源。
           {session.digest.run.degradedReasons?.join("、") || "部分数据缺失"}
         </div>
       )}
@@ -111,14 +127,15 @@ export function TodayPage() {
       <div className="radar-filter" role="group" aria-label="筛选岗位">
         {(
           [
-            ["all", "全部"],
+            ["all", "本轮推荐"],
             ["favorite", "收藏"],
             ["applied", "已投"],
+            ["archive", "历史"],
           ] as [Filter, string][]
         ).map(([key, label]) => (
           <button
             key={key}
-            aria-pressed={filter === key} onClick={() => setFilter(key)}
+            aria-pressed={filter === key} onClick={() => { setFilter(key); setKind(""); setRole(""); setRegion(""); }}
             className={clsx(
               "flex-1 rounded-lg py-1.5 font-medium transition",
               filter === key
@@ -131,15 +148,29 @@ export function TodayPage() {
         ))}
       </div>
 
+      <div className="campus-lens">
+        <label>地点<select value={region} onChange={e => setRegion(e.target.value)}>
+          <option value="">川渝优先</option><option>川渝</option><option>其他一线</option>
+        </select></label>
+        <label>岗位方向<select value={role} onChange={e => setRole(e.target.value)}>
+          <option value="">全部方向</option><option>AI 产品</option><option>Agent 开发</option><option>后端开发</option><option>算法</option>
+        </select></label>
+        <label>招聘类型<select value={kind} onChange={e => setKind(e.target.value)}>
+          <option value="">校招和实习</option><option>2027 届校招</option><option>实习</option>
+        </select></label>
+      </div>
+      <p className="campus-explainer" aria-live="polite">当前 {filtered.length} 条。{filter === "all"
+        ? "优先看 AI 产品，其次是 Agent 开发，后端和算法作为补充。官网核验超过 24 小时移入历史。"
+        : "历史岗位可能已经下线。收藏和已投标记仅保存在这台设备上。"}</p>
       {groups.length === 0 ? (
         <div className="card radar-empty px-5 py-10 text-center text-sm">
           {jobs.length === 0 ? (
             <>
               <p className="font-medium text-slate-700 dark:text-slate-200">还没有岗位数据</p>
-              <p className="mt-1">在 GitHub Actions 里手动运行一次 daily 工作流即可生成。</p>
+              <p className="mt-1">下次同步后可查看核验通过的职位。</p>
             </>
           ) : (
-            <p>这个筛选下还没有岗位</p>
+            <p>{filter === "all" && !fresh.length ? "本轮没有仍在核验有效期内的岗位，可在历史中查看旧记录。" : "没有符合当前筛选的岗位。"}</p>
           )}
         </div>
       ) : (
@@ -156,6 +187,7 @@ export function TodayPage() {
               <JobCard
                 key={job.id}
                 job={job}
+                active={current.has(job.id)}
                 marks={marks}
                 onFavorite={toggleFavorite}
                 onApplied={toggleApplied}

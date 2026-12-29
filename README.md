@@ -1,27 +1,18 @@
 # 求职雷达 · Job Radar
 
-站点首页是**个人作品集**（简历 + 项目，公开访问，滚动叙事）；求职雷达工作台在 `#/unlock` 后面，需要密码。
+[公开作品集](https://yanglqangela.github.io/job-radar/)展示项目、两版求职简历和已合并的开源贡献。[个人工作台](https://yanglqangela.github.io/job-radar/#/today)需要密码，岗位记录只在解锁后展示。
 
-一个**不用服务器**的个人求职工作台：GitHub Actions 每天抓岗位并按你的简历/项目打分，推送到企业微信；GitHub Pages 提供一个手机友好的网页，支持岗位日报、收藏/已投标记，以及基于你知识库的问答。
+## 从岗位到申请
 
-> 个人数据（简历、知识库、岗位）以 **AES-256-GCM 密文**存放在公开仓库里，网页输入密码后在浏览器本地解密。密码和 API Key 都不会上传。
-> 作品集内容则是**明文公开**的，单独放在 `content/portfolio.json`，不包含手机号等联系方式。
+1. 从招聘官网逐条核对届别、地点、职责和投递入口。筛选 2027 届校招与在校实习，每个方向优先川渝，再看北京、上海、广州和深圳。默认 8 条中，优先选 4 个 AI 产品、2 个 Agent 开发，后端与算法合计最多 2 个。
+2. 工作台展示本次核验结果、实习到岗条件和可用的项目案例。超过 24 小时的记录移入历史。收藏和已投标记只在当前设备上保存。
+3. 在岗位卡片上复制投递指令，交给安装了 [job-radar MCP](docs/apply-mcp.md) 的客户端。本人确认后，助手只点击一次该职位的官网按钮。需要手填的校招表单会单独标出。登录、选简历和填写表单由本人处理。
 
-```
-GitHub Actions (daily)                         GitHub Pages (静态站)
-  ├─ 解密 profile.enc.json                       ├─ #/        公开作品集（简历 + 项目）
-  ├─ Tavily 两路搜索最新 JD                       └─ #/unlock  工作台（密码后）
-  ├─ 去重 → LLM 粗筛 → 抓取 JD → LLM 结构化和打分     ├─ 今日/历史岗位、收藏、已投
-  ├─ Top 5 推送企业微信                              └─ 问答：BM25 检索 → 浏览器直连 DeepSeek
-  └─ 写 digest.enc.json + meta.json → commit
-```
+## 三个独立入口
 
-## 为什么是这套架构
-
-- **零服务器成本**：公开仓库的 Actions 分钟数免费、Pages 免费。
-- **不需要常驻后端**：DeepSeek API 支持浏览器 CORS，问答直接从前端调用。
-- **公开仓库不泄露隐私**：所有个人数据加密后才提交；仓库里只有密文。
-- **数据可追溯**：每天的岗位快照就是一个 commit，历史可回滚。
+- **个人作品集**读取公开的 `portfolio.json`。项目亮点按产品与技术方向分别维护，开源记录在 `web/src/data/merged.json` 中逐条链接到上游。
+- **加密工作台**由现有 daily 流程更新。公开网页采集和加密发布分开运行。默认流程不请求模型、不使用 Tavily，不发送企业微信消息。
+- **本机 MCP**通过标准输入输出与客户端通信。只有用户手动刷新才扫描官网，只有用户选择职位才打开独立的投递窗口。本机结果与加密网站分别保存。
 
 ## 目录
 
@@ -30,9 +21,11 @@ scripts/
   crypto.py                 加密信封（PBKDF2 600k + AES-GCM），与前端逐字节兼容
   export_from_lq_agent.py   从本机 lq-agent 导出简历+知识库 → profile.enc.json
   build_portfolio.py        合并手写作品集与简历导出 → portfolio.json
-  daily_jobs.py             每日管线入口（dry-run / no-push / no-write）
+  campus_jobs.py            校园招聘核验和加密发布
+  apply_mcp.py              本机 MCP 入口
+  daily_jobs.py             原有通用搜索脚本，保留兼容
   rotate_password.py        轮换站点密码
-  pipeline/                 搜索/去重/抓取/LLM/匹配/推送
+  pipeline/                 官网适配、资格校验、去重、投递状态及原有搜索逻辑
 content/portfolio.json      作品集手写内容（公开、tracked）
 web/                        Vite + React + TS 静态站
   public/data/              portfolio.json / profile.enc.json / digest.enc.json / meta.json
@@ -101,35 +94,13 @@ DO&SH、职航、帝欧焕新和知行编程的交互示例位于 `web/src/compo
 - 项目站点地址：`https://<你的用户名>.github.io/<仓库名>/`
 - 如果是 `<用户名>.github.io` 仓库或绑定自定义域名，在 **Settings → Variables** 设置 `PAGES_BASE=/`。
 
-### 2. 准备企业微信群机器人
+### 2. 配置发布凭据
 
-企业微信群 → 群设置 → 群机器人 → 添加机器人 → 复制 Webhook 地址
-（形如 `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx`）。
+在仓库 Settings → Secrets and variables → Actions 中设置 `SITE_PASSWORD`。它必须与生成个人资料时使用的密码一致。项目站点默认以仓库名作为路径前缀，使用根路径时可设置变量 `PAGES_BASE=/`。
 
-### 3. 配置 GitHub Secrets / Variables
+### 3. 可选的本机工具
 
-在 **Settings → Secrets and variables → Actions** 中添加：
-
-| 类型 | 名称 | 说明 |
-|---|---|---|
-| Secret | `SITE_PASSWORD` | 站点密码，**强随机**（`python scripts/crypto.py gen-password`） |
-| Secret | `TAVILY_API_KEY` | Tavily 搜索 Key（免费额度 1000 次/月） |
-| Secret | `LLM_API_KEY` | DeepSeek（或其它 OpenAI 兼容）API Key |
-| Secret | `WECHAT_WEBHOOK_URL` | 企业微信群机器人 Webhook |
-| Variable | `LLM_BASE_URL` | 可选，默认 `https://api.deepseek.com` |
-| Variable | `LLM_MODEL` | 可选，默认 `deepseek-chat` |
-| Variable | `SITE_URL` | 可选，推送消息底部的链接；站点首页现在是作品集，建议填 `https://<user>.github.io/<repo>/#/today` |
-| Variable | `PAGES_BASE` | 可选，用户站点/自定义域名时设为 `/` |
-
-也可以用 `gh` 设置：
-
-```bash
-gh secret set SITE_PASSWORD
-gh secret set TAVILY_API_KEY
-gh secret set LLM_API_KEY
-gh secret set WECHAT_WEBHOOK_URL
-gh variable set SITE_URL --body "https://<user>.github.io/<repo>/#/today"
-```
+本机单独使用 MCP 无需工作台密码。按[投递助手说明](docs/apply-mcp.md)安装，首次投递前在招聘官网核对账号和简历。
 
 ### 4. 导出你的简历与知识库
 
@@ -151,7 +122,7 @@ export SITE_PASSWORD='你的站点密码'
 
 python -m pip install -r requirements.txt
 python scripts/export_from_lq_agent.py --user-id 1 \
-  --keywords "AI应用开发,AI产品经理" --city "杭州,上海"
+  --keywords "AI产品,Agent开发,后端开发,算法" --city "成都,重庆"
 ```
 
 输出：
@@ -173,9 +144,9 @@ git push
 
 ### 5. 第一次运行
 
-- Actions → **daily** → Run workflow（先勾 `dry_run=true` 检查日志，再正式跑）。
-- 正式跑后：企业微信收到推荐；`digest.enc.json` 有新提交；Pages 自动更新。
-- 手机打开站点：首页是公开作品集；进入「求职工作台」后输入 `SITE_PASSWORD` 解锁岗位日报。
+- 在 Actions → daily 中手动运行。先选 `dry_run` 核对计数，再正式发布。
+- 正式运行成功后只提交加密岗位文件与计数摘要。工作台打开后点击刷新，读取最近一次发布。
+- 招聘官网可能调整页面结构或临时限制访问。查不到详情的岗位不会进入本轮推荐。GitHub 定时运行可能延迟，工作台显示实际核验时间。
 
 ## 本地开发
 
@@ -194,19 +165,16 @@ npm run build        # 产物在 web/dist
 
 > 正式部署前请重新运行导出脚本，覆盖演示数据。`gen_demo_data.py` 只覆盖加密文件，不影响 `portfolio.json`。
 
-### 本地跑每日管线
+### 本地预览校招
+
+在项目专用虚拟环境中安装 `requirements-campus.txt`。Windows 默认使用已安装的 Edge，其他平台默认使用 Chrome。也可以安装 Playwright Chromium，并设置 `JOB_RADAR_BROWSER=chromium`。
 
 ```bash
-# Windows PowerShell
-$env:SITE_PASSWORD="..."; $env:TAVILY_API_KEY="..."; $env:LLM_API_KEY="..."
-# 只跑不写不推
-python scripts/daily_jobs.py --dry-run
-
-# 写文件但不推送
-python scripts/daily_jobs.py --no-push
+python -m pip install -r requirements-campus.txt
+python scripts/campus_jobs.py --preview
 ```
 
-管线会打印计数与异常类型，**不会打印公司/岗位/技能/URL/解密内容**——因为公开仓库的 Actions 日志是公开的。
+预览不需要密码，也不会写入公开文件。原来的通用匹配脚本仍可单独使用，调试时请用 `--dry-run --no-push`。
 
 ## 测试
 
@@ -241,14 +209,9 @@ SITE_PASSWORD_OLD='旧密码' SITE_PASSWORD_NEW='新密码' python scripts/rotat
 **网页显示「站点还没有数据」**
 还没有提交 `profile.enc.json`，先完成「导出」步骤。
 
-**Actions 的 daily 失败了**
-- `配置错误: 缺少环境变量` → 缺少 Secret；
-- `搜索不可用` → Tavily Key 无效或额度用尽；
-- `推送失败` → Webhook 地址错误/被限频；
-- `缺少 profile.enc.json` → 未导出。
+**工作台没有新结果**
 
-**企业微信没收到消息**
-当天没有新岗位时不会推送（避免噪音）；也可以手动 dispatch 并查看日志。GitHub 定时任务可能延迟 10–30 分钟。
+先看 daily 的核验计数。列表和详情均不可访问时保留上次快照。若采集完成而加密失败，核对 `SITE_PASSWORD` 与原始导出是否一致。没有符合条件的职位时，推荐页可以为空，历史记录仍可查看。
 
 **Pages 打开是 404 / 白屏**
 确认 Pages Source 是 **GitHub Actions**，且 `PAGES_BASE` 与仓库类型匹配（项目站点默认 `/<repo>/`，用户站点/自定义域名用 `/`）。
@@ -256,20 +219,9 @@ SITE_PASSWORD_OLD='旧密码' SITE_PASSWORD_NEW='新密码' python scripts/rotat
 **国内访问 `github.io` 慢**
 首次访问可能较慢；可以绑定自定义域名（Pages 免费支持），或等 CDN 缓存。
 
-## 成本
+## 使用边界
 
-| 项目 | 费用 |
-|---|---|
-| GitHub Actions（公开仓库） | 免费 |
-| GitHub Pages | 免费 |
-| Tavily | 免费额度 1000 次/月（每日约 10 次） |
-| DeepSeek | 按量计费，每日一轮约几分钱 |
-
-## 不在范围内
-
-- 部署完整的 lq-agent（Java + Python + PostgreSQL），需要服务器；
-- 自动投递、定向简历生成等需要后端的操作；
-- 多用户与账号体系。
+本机 MCP 不会批量提交、不代填验证码，也不代替用户选择简历。多个城市共用一个岗位时，申请页面里实际可选的城市优先。完整的职航服务及多用户账号系统需要独立部署。
 
 ## 备选发布方式（Actions 不可用时）
 

@@ -8,7 +8,7 @@ export type JobMatch = {
   advantages: string[];
   gaps: string[];
   suggestions: string[];
-  source: "llm" | "heuristic";
+  source: "llm" | "heuristic" | "official";
 };
 
 export type Job = {
@@ -29,9 +29,23 @@ export type Job = {
   requirements: string[];
   match: JobMatch;
   pushed: boolean;
+  campus?: {
+    kind: "2027 届校招" | "实习";
+    checkedAt: string;
+    code: string;
+    eligibility: string;
+    cohortSource?: string;
+    manualForm?: string;
+    regional: boolean;
+    allLocations: string;
+    conditions: string[];
+    case: string;
+  };
 };
 
 export type DigestRun = {
+  mode?: "campus";
+  activeIds?: string[];
   status: "ok" | "degraded" | "failed";
   counts: {
     searched: number;

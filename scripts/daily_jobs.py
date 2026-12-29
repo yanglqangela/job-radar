@@ -128,8 +128,8 @@ def coarse_filter(llm: LlmClient, keywords: str, city: str, items: list[dict]) -
             if isinstance(i, (int, str)) and str(i).isdigit()
         }
         kept = [item for idx, item in enumerate(items) if idx in keep]
-        # LLM 全淘汰通常意味着偷懒，回退为全量（后续抓取会自然过滤）
-        return kept or items
+        # 明确的空列表表示没有合适职位，不能再把已淘汰的候选送回管线。
+        return kept
     except (LlmError, ValueError, AttributeError) as exc:
         logger.warning("LLM 粗筛失败，回退全量: %s", type(exc).__name__)
         return items

@@ -172,7 +172,7 @@ export function SettingsPage() {
         {counts && (
           <Row
             label="本次统计"
-            value={`搜索 ${counts.searched} / 候选 ${counts.newCandidates} / 匹配 ${counts.matched} / 推送 ${counts.pushed}`}
+            value={`发现 ${counts.searched} / 核对 ${counts.fetched} / 入选 ${counts.matched} / 新增 ${counts.newCandidates}`}
           />
         )}
         <Row label="库中岗位" value={String(session?.digest.jobs.length ?? 0)} />

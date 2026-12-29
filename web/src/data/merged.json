@@ -1,5 +1,12 @@
 [
   {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30956",
+    "merged": "2026-12-29",
+    "kind": "代码",
+    "title": "让复制来的模型名能直接用",
+    "detail": "给子 Agent 选模型时，照着报错提示复制名称，重试还是找不到。我让查找逻辑识别网关 ID 和提示里的「服务商 / 模型」两种写法。不同服务商的同名模型仍能区分，旧会话也不用重新绑定。"
+  },
+  {
     "url": "https://github.com/infiniflow/ragflow/pull/24390",
     "merged": "2026-12-29",
     "kind": "代码",

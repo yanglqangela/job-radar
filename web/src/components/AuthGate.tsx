@@ -49,7 +49,7 @@ export function AuthGate() {
       <main className="radar-gate-grid">
         <div className="radar-gate-visual">
           <h1>求职雷达</h1>
-          <p>岗位日报 · 简历匹配 · 私人问答</p>
+          <p>官网核验 · 投递记录 · 私人问答</p>
           <RadarInstrument />
         </div>
         <section className="radar-panel radar-gate-panel" data-illuminate>

@@ -1,6 +1,6 @@
 import type { PortfolioData, PortfolioProject } from "../types.portfolio";
 
-export const directions = { product: "AI 产品经理", engineering: "后端与 Agent 开发" } as const;
+export const directions = { product: "AI 产品经理", engineering: "Agent 与后端开发" } as const;
 export type Direction = keyof typeof directions;
 
 export function selectedDirection(params: URLSearchParams): Direction {

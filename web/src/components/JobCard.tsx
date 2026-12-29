@@ -2,17 +2,20 @@ import { useState } from "react";
 import type { Job } from "../types";
 import type { Marks } from "../lib/storage";
 import { clsx, copyText, safeHost } from "../lib/util";
+import { applicationForm, applicationPrompt, cohortLink, officialJob, safeJobLink } from "../lib/campus";
 import { ScoreBadge } from "./ScoreBadge";
 import { SourceChips } from "./SourceChips";
 
 export function JobCard({
   job,
+  active,
   marks,
   onFavorite,
   onApplied,
   onToast,
 }: {
   job: Job;
+  active: boolean;
   marks: Marks;
   onFavorite: (job: Job) => void;
   onApplied: (job: Job) => void;
@@ -23,6 +26,19 @@ export function JobCard({
   const applied = Boolean(marks.applied[job.id]);
   const match = job.match;
   const host = safeHost(job.url);
+  const campus = officialJob(job) ? job.campus : undefined;
+  const href = safeJobLink(job.url);
+  const allow = active && !!campus && !applied;
+  const form = allow ? applicationForm(job) : "";
+  const checked = campus && new Date(campus.checkedAt);
+  async function copyApplication() {
+    const prompt = applicationPrompt(job);
+    if (!allow || !prompt) return onToast("请重新核验岗位后再操作", "error");
+    try {
+      await copyText(prompt);
+      onToast("已复制。粘贴到 Codex 后，在本机核对并确认投递。", "success");
+    } catch { onToast("未能复制投递指令", "error"); }
+  }
 
   return (
     <article className={clsx("card radar-job p-4 transition", applied && "opacity-75")} data-illuminate>
@@ -30,36 +46,48 @@ export function JobCard({
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span className="truncate">{job.company || "未知公司"}</span>
+            {campus && <span>· {campus.manualForm ? "校招网申" : cohortLink(job) ? "重庆分公司" : campus.code}</span>}
             {host && <span className="hidden truncate sm:inline">· {host}</span>}
           </div>
           <h3 className="mt-1 text-[15px] font-semibold leading-snug">{job.title}</h3>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+            {campus && <span>{campus.kind}</span>}
             {job.location && <span>{job.location}</span>}
             {job.salary && <span>{job.salary}</span>}
             {job.category && <span className="chip bg-slate-100 dark:bg-slate-800">{job.category}</span>}
           </div>
         </div>
-        <ScoreBadge score={match?.score ?? 0} />
+        {campus ? <span className="campus-check" data-recent={active}>{active ? "官网已核对" : "历史记录"}</span>
+          : <ScoreBadge score={match?.score ?? 0} />}
       </div>
 
+      {campus && <div className="campus-evidence">
+        <p>{campus.eligibility}{campus.conditions.length ? " · " + campus.conditions.join("，") : ""}
+          {cohortLink(job) && <a className="ml-2 underline" href={cohortLink(job)} target="_blank" rel="noreferrer">核对校招简章</a>}
+        </p>
+        {campus.case && <h4>可讲的项目　{campus.case}</h4>}
+      </div>}
       {match?.summary && (
-        <p className={clsx("mt-2.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300", !open && "line-clamp-2")}>
+        <p className={clsx("mt-2.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300", !open && !campus && "line-clamp-2")}>
           {match.summary}
         </p>
       )}
 
       <div className="mt-2 flex items-center gap-2 text-[11px] text-slate-400">
-        <span>{match?.source === "llm" ? "AI 匹配" : "技能匹配"}</span>
+        <span>{campus && checked ? "核验时间 " + checked.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })
+          : match?.source === "llm" ? "AI 匹配" : "技能匹配"}</span>
         {favorite && <span className="text-rose-500">已收藏</span>}
         {applied && <span className="text-brand-500">已投递</span>}
       </div>
 
       <div className="mt-2.5">
-        <SourceChips matched={match?.matchedSkills} missing={match?.missingSkills} />
+        {campus ? job.skills.length > 0 && <p className="campus-terms">岗位提及　{job.skills.join(" · ")}</p>
+          : <SourceChips matched={match?.matchedSkills} missing={match?.missingSkills} />}
       </div>
 
       {open && (
         <div className="mt-3 space-y-3 border-t pt-3 text-[13px] leading-relaxed">
+          {campus && <p>官网列出的地点　{campus.allLocations}</p>}
           {job.summary && <p className="text-slate-600 dark:text-slate-300">{job.summary}</p>}
           <Section title="职责" items={job.responsibilities} />
           <Section title="要求" items={job.requirements} />
@@ -70,21 +98,10 @@ export function JobCard({
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {job.url && (
-          <a className="btn-ghost !px-3 !py-1.5 text-xs" href={job.url} target="_blank" rel="noreferrer">
-            看 JD
-          </a>
-        )}
-        {(job.applyUrl || job.url) && (
-          <a
-            className="btn-primary !px-3 !py-1.5 text-xs"
-            href={job.applyUrl || job.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            去投递
-          </a>
-        )}
+        {href && <a className={clsx(allow ? "btn-primary" : "btn-ghost", "!px-3 !py-1.5 text-xs")}
+          href={href} target="_blank" rel="noreferrer">{active ? "查看官网" : "查看原文"}</a>}
+        {form && <a className="btn-ghost !px-3 !py-1.5 text-xs" href={form} target="_blank" rel="noreferrer">本人填写网申</a>}
+        {allow && applicationPrompt(job) && <button type="button" className="btn-ghost !px-3 !py-1.5 text-xs" onClick={copyApplication}>复制投递指令</button>}
         <button className="btn-ghost !px-3 !py-1.5 text-xs" aria-pressed={favorite} onClick={() => onFavorite(job)}>
           {favorite ? "取消收藏" : "收藏"}
         </button>
@@ -96,8 +113,9 @@ export function JobCard({
         </button>
         <button
           className="btn-ghost !px-3 !py-1.5 text-xs"
+          disabled={!href}
           onClick={() =>
-            copyText(job.applyUrl || job.url)
+            copyText(href)
               .then(() => onToast("链接已复制", "success"))
               .catch(() => onToast("复制失败", "error"))
           }

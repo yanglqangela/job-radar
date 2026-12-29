@@ -265,13 +265,13 @@ const DIAGRAMS: Record<string, DiagramDef> = {
   "job-radar": {
     label: "求职雷达数据流图",
     caption:
-      "采集任务先筛选和打分，再合并历史岗位，发布加密快照。工作台在浏览器内建立 BM25 索引，检索时无需重新抓取岗位。",
+      "逐条核对官网职位的地点、届别和投递入口，再合并历史岗位并加密。工作台在浏览器内建立 BM25 索引，检索时无需重新抓取岗位。",
     art: (
       <svg
         className="pf-dg"
         viewBox="0 0 480 340"
         role="img"
-        aria-label="GitHub Actions 搜索、抽取和匹配岗位。脚本合并历史后发布加密快照，浏览器解密并建立 BM25 索引。"
+        aria-label="GitHub Actions 复核官网职位、资格与投递入口。脚本合并历史后发布加密快照，浏览器解密并建立 BM25 索引。"
       >
         <defs>
           <ArrowHead id="pf-dg-jr-arrow" />
@@ -305,10 +305,10 @@ const DIAGRAMS: Record<string, DiagramDef> = {
         <circle className="pf-dg-dot" cx="36" cy="146" r="2.5" />
         <circle className="pf-dg-dot" cx="36" cy="180" r="2.5" />
         <circle className="pf-dg-dot pf-dg-dot--signal" cx="36" cy="214" r="2.5" />
-        <text x="50" y="117">Tavily 搜索</text>
-        <text x="50" y="151">LLM 粗筛</text>
-        <text x="50" y="185">抓取 JD</text>
-        <text x="50" y="219">匹配打分</text>
+        <text x="50" y="117">官网职位</text>
+        <text x="50" y="151">核对资格</text>
+        <text x="50" y="185">检查入口</text>
+        <text x="50" y="219">按方向筛选</text>
 
         <rect className="pf-dg-box pf-dg-box--core" x="210" y="130" width="110" height="60" />
         <text className="pf-dg-title" x="265" y="155" textAnchor="middle">

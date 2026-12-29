@@ -78,6 +78,19 @@
 .radar-filter { display: inline-flex; width: fit-content; max-width: 100%; padding: 3px; gap: .2rem; border: 1px solid var(--line); background: #0a1922; border-radius: 9px; }
 .radar-filter button { padding: .5rem 1.2rem; font-size: .9rem; min-height: 40px; }
 .radar-filter [aria-pressed=true] { background: #29454f; color: #c0f1e9; }
+.campus-lens { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; }
+.campus-lens label { display: grid; gap: .4rem; color: var(--quiet); font-size: .85rem; min-width: 0; }
+.campus-lens select { width: 100%; min-width: 0; min-height: 44px; padding: .45rem .68rem; color: var(--ink); background: #10232e; border: 1px solid var(--line); border-radius: 7px; font-size: .94rem; }
+.campus-lens select:focus-visible { outline: 2px solid var(--aqua); outline-offset: 2px; }
+.campus-explainer { color: var(--muted); font-size: .88rem; line-height: 1.7; margin-top: -.55rem; }
+.campus-check { flex: none; color: var(--aqua); font-size: .82rem; }
+.campus-check[data-recent=false] { color: var(--quiet); }
+.campus-evidence { margin-top: .85rem; border-top: 1px solid var(--line); padding-top: .8rem; }
+.campus-evidence p { color: var(--gold); font-size: .91rem; line-height: 1.65; }
+.campus-evidence h4 { font-weight: 550; color: var(--aqua); margin: .8rem 0 -.3rem; font-size: .95rem; }
+.campus-terms { font-size: .87rem; line-height: 1.65; color: var(--muted); }
+.radar-today .radar-filter { width: 100%; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.radar-today .radar-filter button { min-height: 44px; padding: .45rem .15rem; white-space: nowrap; }
 .radar-workspace .radar-job { padding: clamp(1rem,2vw,1.45rem); }
 .radar-job { overflow-wrap: anywhere; }
 .radar-job h3 { font-size: 1.2rem; margin-block: .4rem; }
@@ -196,7 +209,13 @@
   .radar-gate-grid { padding-top: 1.1rem; gap: 1rem; }
   .radar-heading p { font-size: .83rem; }
   .radar-workspace :is(.btn-primary,.btn-ghost) { padding-inline: .6rem; font-size: .84rem; }
-  .radar-job > .flex:last-child { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .radar-job > .flex:last-child { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .radar-job > .flex:last-child :is(a,button) { min-height: 44px; }
+  .campus-lens { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; }
+  .campus-lens label:first-child { grid-column: 1/-1; }
+  .campus-lens select { padding: .35rem; font-size: .88rem; }
+  .radar-today .radar-filter button { font-size: .82rem; }
+  .radar-job > .flex:first-child { flex-wrap: wrap-reverse; row-gap: .45rem; }
   .radar-job > .flex:last-child :is(a,button) { padding-inline: .32rem !important; }
 }
 @media (max-width:365px) {
@@ -205,4 +224,22 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .radar-workspace *, .radar-workspace *::before { animation: none !important; transition: none !important; scroll-behavior: auto; }
+}
+@media (max-width: 740px) {
+  .radar-today { gap: 1rem; }
+  .radar-today .radar-stats { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem .65rem; }
+  .radar-today .radar-stats .radar-stat {
+    display: flex; gap: .3rem; padding: 0; flex-direction: row-reverse; align-items: baseline;
+    box-shadow: none; background: transparent; border: 0;
+  }
+  .radar-today .radar-stat > :first-child { font-size: 1.06rem; }
+  .radar-today .radar-stat > :last-child { font-size: .78rem; margin: 0; }
+  .campus-explainer { font-size: .8rem; margin-top: -.2rem; }
+  .radar-today .campus-lens { grid-template-columns: .94fr 1fr 1.14fr; gap: .4rem; }
+  .radar-today .campus-lens label { gap: .25rem; grid-column: auto; font-size: .78rem; }
+  .radar-today .campus-lens select { padding: .16rem; font-size: .81rem; }
+}
+@media (max-width: 370px) {
+  .radar-today .campus-lens { grid-template-columns: 1fr 1fr; }
+  .radar-today .campus-lens label:first-child { grid-column: 1/-1; }
 }

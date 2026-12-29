@@ -11,7 +11,7 @@ export function SelectedContributions() {
       <Link to="/opensource">已合并的 {contributions.length} 个 PR <ArrowRight size={16} aria-hidden="true" /></Link>
     </div>
     <div className="oss-picks">
-      {selectedPRs("ragflow/pull/23928", "deer-flow/pull/9936", "cherry-studio/pull/30730").map(pr =>
+      {selectedPRs("cherry-studio/pull/30956", "deer-flow/pull/9936", "ragflow/pull/23928").map(pr =>
         <a href={pr.url} key={pr.url} target="_blank" rel="noreferrer">
           <span><GitMerge size={17} aria-hidden="true" />{pr.project} <b>#{pr.number}</b><ArrowUpRight size={18} aria-hidden="true" /></span>
           <h3>{pr.title}</h3>
@@ -64,7 +64,7 @@ const highlights = {
   ],
   product: [
     { ids: ["deer-flow/pull/9936"], text: "搜索被拒绝时，原来的报错让用户不知道该换哪个工具。我按搜索与网页抓取分别给出替代服务和配置入口，隐藏服务商原始响应。" },
-    { ids: ["orca/pull/86418"], text: "旧会话记住了已失效的模型。考虑到启动时列表不全，我等服务明确拒绝后再提示重选，避免误改仍然有效的选择。" },
+    { ids: ["cherry-studio/pull/30956"], text: "给子 Agent 选模型时，复制报错提示里的名称，重试仍会失败。我让查找框同时识别提示里的写法和网关 ID，已有会话继续使用原来的模型绑定。" },
   ],
 };
 
