@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { NarrativeHome } from "../components/portfolio/NarrativeHome";
 import { DEFAULT_TITLE, useDocumentTitle } from "../hooks/useDocumentTitle";
-import { primeJourneyPreview } from "../lib/journeyActor";
 import { loadPortfolio } from "../lib/portfolio";
 import type { PortfolioData } from "../types.portfolio";
 
@@ -18,7 +17,6 @@ export function PortfolioPage() {
       setData(portfolio);
       setLoading(false);
     });
-    primeJourneyPreview();
     return () => {
       active = false;
     };

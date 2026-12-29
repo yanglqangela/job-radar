@@ -1,12 +1,24 @@
-import type { PortfolioData } from "../types.portfolio";
+import type { PortfolioData, TimelineItem } from "../types.portfolio";
 
 export type JourneyStop = {
   key: string;
   label: string;
   title: string;
   description: string;
-  meta?: string;
+  organization?: string;
+  period?: string;
+  location?: string;
+  study?: string;
 };
+
+// Match the subject rather than the index so new entries can be inserted anywhere.
+function studyForStop(item: TimelineItem) {
+  if (item.kind === "education") return /硕士|博士|研究生/.test(item.role ?? "") ? "research" : "learning";
+  const subject = [item.role, ...(item.bullets ?? []), ...(item.tags ?? [])].join(" ");
+  if (/穿戴|睡眠分期/.test(subject)) return "sleep-watch";
+  if (/卫浴|陶瓷|双品牌海外站/.test(subject)) return "ceramics";
+  return "workflow";
+}
 
 function periodStart(period?: string): number {
   const match = period?.match(/(\d{4})(?:[./年-](\d{1,2}))?/);
@@ -32,7 +44,6 @@ export function buildJourneyStops(data: PortfolioData): JourneyStop[] {
 
   items.forEach((item, index) => {
     const title = item.role?.trim() || item.org.trim();
-    const meta = [item.org?.trim(), item.period?.trim()].filter((value) => value && value !== title);
     const bullets = (item.bullets ?? []).map((text) => text.trim()).filter(Boolean);
     const description = item.kind === "education" && bullets.length > 1
       && bullets[0].length + bullets[1].length <= 66
@@ -42,7 +53,10 @@ export function buildJourneyStops(data: PortfolioData): JourneyStop[] {
       key: `${item.kind}-${index}`,
       label: item.kind === "education" ? "教育经历" : "工作经历",
       title,
-      meta: meta.join(" · ") || undefined,
+      organization: item.org?.trim() !== title ? item.org?.trim() : undefined,
+      period: item.period?.trim(),
+      location: item.location?.trim(),
+      study: studyForStop(item),
       description,
     });
   });

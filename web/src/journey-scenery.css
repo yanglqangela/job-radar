@@ -16,9 +16,8 @@
   object-fit: cover;
   object-position: 54% 60%;
   transform-origin: 59% 59%;
-  transform: translate3d(calc(var(--look-x, 0) * -1.3vw), calc(var(--look-y, 0) * -1.2vh), 0)
-    scale(calc(1 + var(--journey-progress, 0) * .24));
-  will-change: transform;
+  transform: scale(calc(1 + var(--journey-progress, 0) * .12));
+  transition: transform .42s cubic-bezier(.22,.75,.26,1);
 }
 
 .journey-scenery-haze {
@@ -28,7 +27,6 @@
     radial-gradient(ellipse at 11% 44%, #07111b85 0, transparent 44%),
     linear-gradient(90deg, #040d1bc9, #08152569 23%, #0914232b 48%, #101a3038 72%, #07101f8a),
     linear-gradient(0deg, #04131b96, transparent 30% 75%, #050d1b6e);
-  transform: translate3d(calc(var(--look-x, 0) * .75vw), calc(var(--look-y, 0) * .6vh), 0);
 }
 
 @media (max-width: 680px) {
