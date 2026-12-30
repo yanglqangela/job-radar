@@ -155,6 +155,7 @@ def test_github_links_only_point_to_reviewed_public_projects():
             profile + "/Zhiye/tree/cea94495d9c979023fa5ff8c24869cbff85edcaa/tests/blind/independent-audit",
         },
         "pawlog": {profile + "/pawlog"},
+        "lq-agent": {profile + "/job-radar", profile + "/job-radar/blob/main/docs/apply-mcp.md"},
     }
     for entry in data["projects"] + data["practices"]:
         github = {link["url"] for link in entry["links"]

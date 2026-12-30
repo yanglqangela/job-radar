@@ -11,7 +11,7 @@ from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .campus import Rejected, Vacancy, assess, canonical_url, now_cst
+from .campus import BEIKE, Rejected, Vacancy, assess, canonical_url, now_cst
 from .careers import apply_button, browser_args, navigate, read_open_page
 
 CONFIRM_SECONDS = 180
@@ -63,9 +63,9 @@ class Ledger:
 
 def review_html(item: Vacancy) -> str:
     # 不让 JD 或其他网页代码进入确认页。禁用远程资源、表单和脚本。
-    title, company, code, host, locations, kind, conditions = map(html.escape, (
+    title, company, code, host, locations, kind, eligibility, conditions = map(html.escape, (
         item.source.title, item.company, item.source.code, urlsplit(item.url).hostname,
-        item.source.location, item.kind, "，".join(item.conditions) or "请以官网完整要求为准",
+        item.source.location, item.kind, item.eligibility, "，".join(item.conditions) or "请以官网完整要求为准",
     ))
     return f"""<!doctype html><html lang="zh-CN"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -77,7 +77,7 @@ main{{width:min(640px,89%);margin:7vh auto}}small{{color:#38654f}}h1{{font-size:
 section{{border-block:1px solid #b9c7bd;padding:12px 0;margin:22px 0}}b{{font-weight:600}}p{{margin:9px 0}}footer{{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0}}button{{cursor:pointer;padding:13px 18px;border:1px solid #b5c5bb;border-radius:6px;font:inherit;color:inherit;background:transparent}}#send{{background:#14543f;color:white;border:1px solid #14543f}}button:focus-visible{{outline:3px solid #bd4d26;outline-offset:3px}}
 </style><main><small>本机确认　/　{host}</small>
 <h1>{title}</h1><p>{company}　·　{kind}　·　{code}</p>
-<section><p><b>办公地点　</b>{locations}</p><p><b>到岗要求　</b>{conditions}</p></section>
+<section><p><b>办公地点　</b>{locations}</p><p><b>申请资格　</b>{eligibility}</p><p><b>注意事项　</b>{conditions}</p></section>
 <p>确认后只点击一次这个岗位的官网投递按钮，可能立即使用该站当前账号和已保存的简历提交。请先在旁边的官网标签页核对账号、简历和意向城市。</p>
 <p>如需登录、选简历或补填，仍由你在官网完成。未看到成功回执时，请先查官网投递记录。</p>
 <footer><button id="send" type="button">确认投递 · {code}</button><button id="cancel" type="button">取消</button></footer>
@@ -100,7 +100,7 @@ async def _received(page, item: Vacancy) -> bool:
         return False
     if not await page.get_by_text(item.source.title, exact=False).filter(visible=True).count():
         return False
-    if item.url.split("/")[2] in {"jobs.bytedance.com", "dcar.jobs.feishu.cn"}:
+    if item.url == BEIKE or item.url.split("/")[2] in {"jobs.bytedance.com", "dcar.jobs.feishu.cn"}:
         if not await page.get_by_text(item.source.code, exact=False).filter(visible=True).count():
             return False
     # 详情下方可能另有推荐岗位。其「已投递」按钮不能作为当前岗位的成功回执。

@@ -15,7 +15,10 @@ from urllib.parse import urlencode
 import httpx
 from bs4 import BeautifulSoup
 
-from .campus import TRAVELSKY, TRAVELSKY_ID, ZTC, ZTC_FORM, Posting, compact, now_cst, Rejected, Vacancy, assess, canonical_url, parse_cities, role_for, shortlist
+from .campus import (
+    BEIKE, BEIKE_CODE, BEIKE_TITLE, SKY_POSTS, ZTC, ZTC_FORM,
+    Posting, Rejected, Vacancy, assess, canonical_url, compact, now_cst, parse_cities, role_for, shortlist,
+)
 
 BYTE = "jobs.bytedance.com"
 DCAR = "dcar.jobs.feishu.cn"
@@ -109,19 +112,38 @@ def detail_requirements(detail, raw: str) -> list[str]:
 
 
 def parse_travelsky(url: str, text: str, *, enabled: bool) -> Posting:
-    """不扩大到同一托管站上的其他单位，简章只为这一条校招岗位提供依据。"""
-    if canonical_url(url) != TRAVELSKY or not enabled or CLOSED.search(text):
+    """校招简章只为已逐个核实的岗位提供届别依据。"""
+    if canonical_url(url) not in SKY_POSTS or not enabled or CLOSED.search(text):
         raise Rejected("中国航信校招入口不可用")
+    code, title, team, location = SKY_POSTS[url]
     lines = _parts(text)
-    if ("立即投递" not in lines or "开发工程师技术类" not in lines
+    if ("立即投递" not in lines or title + team not in lines or "校园招聘" not in lines
             or "工作职责" not in lines or "任职要求" not in lines or "航信微招聘" not in lines):
         raise Rejected("中国航信校招页面已变化")
-    head, duties, req, end = (lines.index(k) for k in ("开发工程师技术类", "工作职责", "任职要求", "航信微招聘"))
+    head, duties, req, end = (lines.index(k) for k in (title + team, "工作职责", "任职要求", "航信微招聘"))
     if not (head + 1 < duties < req - 1 < end - 2
-            and lines[head + 1].startswith("重庆市-渝北区硕士研究生及以上")):
+            and "立即投递" in lines[head + 2:duties]
+            and lines[head + 1].startswith(location + "硕士研究生及以上")):
         raise Rejected("中国航信岗位地点或资格已变化")
-    return Posting(url, TRAVELSKY_ID, "开发工程师", "重庆市-渝北区", "校园招聘",
-                   "\n".join(lines[duties+1:req]), "\n".join(lines[req+1:end]), "技术类")
+    return Posting(url, code, title, location, "校园招聘",
+                   "\n".join(lines[duties+1:req]), "\n".join(lines[req+1:end]), team)
+
+
+def parse_beike(url: str, text: str, *, enabled: bool) -> Posting:
+    """列表中的本科标签与详细要求不同，保留任职资格全文供二次验证。"""
+    if canonical_url(url) != BEIKE or not enabled or CLOSED.search(text):
+        raise Rejected("贝壳校招入口不可用")
+    lines = _parts(text)
+    title = f"{BEIKE_TITLE}({BEIKE_CODE})"
+    fields = (title, "工作职责", "任职资格", "立即投递")
+    if not all(lines.count(key) == 1 for key in fields):
+        raise Rejected("贝壳校招详情或编号已变化")
+    head, duties, req, end = (lines.index(key) for key in fields)
+    header = ["校园招聘", "全职", "四川省·成都市", "本科", "产品类"]
+    if lines[head+1:duties] != header or not duties + 1 < req < end - 1:
+        raise Rejected("贝壳工作地点、招聘类型或学历标签已变化")
+    return Posting(url, BEIKE_CODE, BEIKE_TITLE, header[2], "校园招聘 全职",
+                   "\n".join(lines[duties+1:req]), "\n".join(lines[req+1:end]), header[4])
 
 
 def baidu_html(html: bytes | str) -> tuple[BeautifulSoup, dict]:
@@ -185,9 +207,13 @@ def browser_args(*, headless: bool) -> dict:
 
 
 def apply_button(page, url: str):
-    if canonical_url(url) == TRAVELSKY:
+    if canonical_url(url) in SKY_POSTS:
         # 顶部吸附条另有一枚同名按钮，只允许职位详情操作区内的主按钮。
         return page.locator('.pos-detail-hd__btns .handle-btn').get_by_role("button", name="立即投递", exact=True)
+    if url == BEIKE:
+        # 官网把操作区渲染成 div。不要按正文中任意一处的「投递」匹配。
+        return page.locator(".phoenix-button > .phoenix-button__wraper--primary > .phoenix-button__content").filter(
+            has_text=re.compile(r"^\s*立即投递\s*$"))
     label = "申请职位" if url.split("/")[2] == BAIDU else "投递"
     return page.get_by_role("button", name=label, exact=True)
 
@@ -201,7 +227,16 @@ async def read_open_page(page, url: str) -> Posting:
     if (await button.count() != 1 or not await button.is_visible() or not await button.is_enabled()
             or await button.get_attribute("aria-disabled") == "true"):
         raise Rejected("未找到唯一、可用的官方投递按钮")
-    if target == TRAVELSKY:
+    if target == BEIKE:
+        if await page.title() != "贝壳_校招官网" or await button.evaluate("""el => {
+            const wrapper = el.closest('.phoenix-button');
+            return !wrapper || !!el.closest('[disabled],[aria-disabled=true],[inert]') ||
+                [el, el.parentElement, wrapper].some(e => /disabled|loading/i.test(e.className)
+                    || getComputedStyle(e).pointerEvents === 'none');
+        }"""):
+            raise Rejected("贝壳官网操作暂不可用")
+        return parse_beike(target, await page.locator("body").inner_text(), enabled=True)
+    if target in SKY_POSTS:
         if (await page.title() != "中国航信招聘" or await button.get_attribute("title") != "立即投递"
                 or "deliver" not in (await button.get_attribute("class") or "").split()):
             raise Rejected("中国航信职位或按钮状态异常")
@@ -329,7 +364,7 @@ async def collect(*, max_reviews: int = 30, urls: list[str] | None = None) -> Sc
     if urls is not None:
         urls = list(dict.fromkeys(canonical_url(u) for u in urls))
     scan = Scan()
-    queue: list[str] = [TRAVELSKY] if urls is None else list(urls)
+    queue: list[str] = [BEIKE, *SKY_POSTS] if urls is None else list(urls)
     reviewed: set[str] = set()
 
     async def review(url, fetch):

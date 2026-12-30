@@ -49,13 +49,30 @@ test("third-party data cannot change an application URL or instruction", () => {
   }
 });
 
-test("only a verified branch and matching notice provide a separate graduation source", () => {
-  const job = fixture(sky);
+test("only two verified China TravelSky openings allow a separate cohort notice", () => {
+  const pm = sky.replace("6aeade10e520070c28cb3e39", "6aeadeb80a8d6d78437abe0a");
+  for (const url of [sky, pm]) {
+    const job = fixture(url);
+    job.campus.cohortSource = notice;
+    assert.equal(cohortLink(job), notice);
+    assert.ok(applicationPrompt(job, now).includes(url));
+    job.campus.cohortSource = "https://example.invalid/";
+    assert.equal(cohortLink(job), "");
+    assert.equal(applicationPrompt(fixture(url.replace("campus", "social")), now), "");
+  }
+});
+
+test("only the verified Chengdu product posting can be copied for Beike", () => {
+  const url = "https://campus.ke.com/campus/detail?jobAdId=c27cbd42-a581-4261-bb38-168888f19b97";
+  const job = fixture(url);
   job.campus.cohortSource = notice;
-  assert.equal(cohortLink(job), notice);
-  assert.ok(applicationPrompt(job, now).includes(sky));
-  job.campus.cohortSource = "https://example.invalid/";
   assert.equal(cohortLink(job), "");
+  assert.ok(applicationPrompt(job, now).includes(url));
+  const cutoff = Date.parse("2027-09-01T00:00:00+08:00");
+  assert.equal(applicationPrompt(fixture(url, cutoff - 1000), cutoff), "");
+  for (const bad of [url + "&src=1", url.replace("f19b97", "f19b98"), url.replace("campus.ke", "www.ke")]) {
+    assert.equal(applicationPrompt(fixture(bad), now), "");
+  }
 });
 
 test("shared forms go to the applicant and expire at the China deadline", () => {

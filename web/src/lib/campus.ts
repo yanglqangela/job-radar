@@ -2,7 +2,9 @@ import type { Digest, Job } from "../types";
 
 const official = /^https:\/\/(?:(?:jobs\.bytedance\.com|dcar\.jobs\.feishu\.cn)\/campus\/position\/[1-9][0-9]{18}\/detail|talent\.baidu\.com\/jobs\/detail\/(?:INTERN|GRADUATE)\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/;
 
-const travelSky = "https://wecruit.hotjob.cn/SU6358e2600dcad448466b5464/pb/posDetail.html?postId=6aeade10e520070c28cb3e39&postType=campus";
+const travelSky = new Set(["6aeade10e520070c28cb3e39", "6aeadeb80a8d6d78437abe0a"].map(
+  id => "https://wecruit.hotjob.cn/SU6358e2600dcad448466b5464/pb/posDetail.html?postId=" + id + "&postType=campus"));
+const beike = "https://campus.ke.com/campus/detail?jobAdId=c27cbd42-a581-4261-bb38-168888f19b97";
 const travelSkyNotice = "https://career.nankai.edu.cn/correcruit/content/id/120536.html";
 const ztc = "https://www.ztccloud.com.cn/careers/campus-product-manager.html";
 const ztcForm = "https://www.wenjuan.com/s/UZBZJvhceK/";
@@ -12,19 +14,20 @@ export function applicationForm(job: Job, now = Date.now()) {
 }
 
 export function cohortLink(job: Job) {
-  return job.url === travelSky && job.campus?.cohortSource === travelSkyNotice ? travelSkyNotice : "";
+  return travelSky.has(job.url) && job.campus?.cohortSource === travelSkyNotice ? travelSkyNotice : "";
 }
 
 export function officialJob(job: Job) {
   return job.source === "official" && job.match?.source === "official" &&
-    job.applyUrl === job.url && (official.test(job.url) || job.url === travelSky || job.url === ztc) &&
+    job.applyUrl === job.url && (official.test(job.url) || travelSky.has(job.url) || job.url === beike || job.url === ztc) &&
     !/\s/.test(job.url) && !!job.campus;
 }
 
 export function recentlyVerified(job: Job, now = Date.now()) {
   const checked = Date.parse(job.campus?.checkedAt || "");
   if (job.url === ztc && now >= Date.parse("2027-01-01T00:00:00+08:00")) return false;
-  if (job.url === travelSky && now >= Date.parse("2027-07-01T00:00:00+08:00")) return false;
+  if (travelSky.has(job.url) && now >= Date.parse("2027-07-01T00:00:00+08:00")) return false;
+  if (job.url === beike && now >= Date.parse("2027-09-01T00:00:00+08:00")) return false;
   return officialJob(job) && now >= checked && now - checked < 24 * 3600 * 1000;
 }
 

@@ -36,6 +36,62 @@ def test_render_escapes_hostile_titles_and_never_loads_remote_content():
     assert "&lt;img" in html and "<img" not in html and "default-src 'none'" in html
 
 
+@pytest.mark.skipif(os.environ.get("JOB_RADAR_MOCK_BROWSER") != "1", reason="opt-in isolated browser")
+def test_beike_control_and_sky_header_are_verified_without_clicks():
+    api = pytest.importorskip("playwright.async_api")
+    from datetime import datetime
+    from pipeline.campus import BEIKE, CST, TRAVELSKY_PM
+    from pipeline.careers import read_open_page
+
+    async def run():
+        fixtures = {
+            BEIKE: """<title>贝壳_校招官网</title>AI产品经理（成都）【2027届秋招】(J73294)<br>
+            校园招聘<br>全职<br>四川省·成都市<br>本科<br>产品类<br>工作职责<br>
+            1、用 Agent 做智能分流和人机协作。<br>任职资格<br>硕士及以上学历，毕业时间：2026年9月-2027年8月
+            <div class="phoenix-button"><div class="phoenix-button__wraper--primary">
+            <div class="phoenix-button__content">立即投递</div></div></div>""",
+            TRAVELSKY_PM: """<title>中国航信招聘</title>校园招聘<br>产品助理（AI方向）<br>
+            <button>立即投递</button><br>产品助理（AI方向）业务类<br>北京市-顺义区硕士研究生及以上
+            <div class="pos-detail-hd__btns"><div class="handle-btn">
+            <button title="立即投递" class="deliver">立即投递</button></div></div>
+            工作职责<br>1.参与 AI 产品 POC。<br>任职要求<br>硕士研究生及以上学历，熟悉 Agent。<br>航信微招聘""",
+        }
+
+        async def intercept(route):
+            if route.request.url not in fixtures:
+                return await route.abort()
+            await route.fulfill(content_type="text/html; charset=UTF-8", body=fixtures[route.request.url])
+
+        async with api.async_playwright() as driver:
+            browser = await driver.chromium.launch(**browser_args(headless=True))
+            try:
+                page = await browser.new_page(service_workers="block")
+                await page.route("**/*", intercept)
+                await page.goto(BEIKE)
+                item = assess(await read_open_page(page, BEIKE), now=datetime(2026, 12, 30, tzinfo=CST))
+                assert "硕士及以上" in review_html(item)
+                wrapper = page.locator(".phoenix-button")
+                for attr, val in (("aria-disabled", "true"), ("style", "pointer-events:none"),
+                                  ("class", "phoenix-button is-disabled")):
+                    await wrapper.evaluate("(el, args) => el.setAttribute(...args)", [attr, val])
+                    with pytest.raises(Rejected):
+                        await read_open_page(page, BEIKE)
+                    await page.reload()
+                await wrapper.evaluate("el => el.after(el.cloneNode(true))")
+                with pytest.raises(Rejected):
+                    await read_open_page(page, BEIKE)
+                await page.goto(TRAVELSKY_PM)
+                post = await read_open_page(page, TRAVELSKY_PM)
+                assert post.location == "北京市-顺义区"
+                await page.locator(".handle-btn button").evaluate("el => el.disabled = true")
+                with pytest.raises(Rejected):
+                    await read_open_page(page, TRAVELSKY_PM)
+            finally:
+                await browser.close()
+
+    asyncio.run(run())
+
+
 def test_catalog_ignores_workspace_notifications_until_a_real_tool_call(monkeypatch):
     from radar_stdio import serve_catalog
 

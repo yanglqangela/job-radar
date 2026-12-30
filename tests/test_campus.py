@@ -236,6 +236,78 @@ def test_travelsky_cohort_is_limited_to_one_verified_branch_post():
         assess(post, now=WHEN.replace(year=2027, month=7))
 
 
+def test_two_travelsky_roles_do_not_share_location_or_digest_id():
+    from pipeline.campus import TRAVELSKY, TRAVELSKY_PM, TRAVELSKY_COHORT
+    from pipeline.careers import parse_travelsky
+
+    sample = """校园招聘
+产品助理（AI方向）业务类
+北京市-顺义区硕士研究生及以上招聘若干人
+立即投递
+工作职责
+1.设计 AI 产品 POC，参与投标。
+任职要求
+1.硕士研究生及以上学历，独立使用 Agent 开发 Demo。
+航信微招聘"""
+    branch = (sample.replace("产品助理（AI方向）业务类", "开发工程师技术类")
+              .replace("北京市-顺义区", "重庆市-渝北区").replace("设计 AI 产品 POC", "实现 Java 后端")
+              .replace("及以上学历，", "及以上学历应届生，"))
+    product = assess(parse_travelsky(TRAVELSKY_PM, sample, enabled=True), now=WHEN)
+    dev = assess(parse_travelsky(TRAVELSKY, branch, enabled=True), now=WHEN)
+    assert product.role == "AI 产品" and product.cities == ("北京",)
+    assert "每家单位每次限投一个职位" in product.conditions
+    assert to_job(product)["campus"]["cohortSource"] == TRAVELSKY_COHORT
+    assert to_job(product)["id"] != to_job(dev)["id"]
+    data = stage(Scan(fetched=2, accepted=[product, dev]))
+    data["preparedAt"] = WHEN.isoformat()
+    digest, _ = build_digest(data, new_digest(WHEN.date().isoformat()), {}, WHEN)
+    assert len(digest["run"]["activeIds"]) == 2
+    for url, data in ((TRAVELSKY, sample), (TRAVELSKY_PM, branch),
+                      (TRAVELSKY_PM, sample.replace("顺义区", "通州区")),
+                      (TRAVELSKY_PM, sample.replace("校园招聘", "社会招聘"))):
+        with pytest.raises(Rejected):
+            parse_travelsky(url, data, enabled=True)
+
+
+def test_beike_exact_role_and_stricter_requirement_beat_listing_tag():
+    from pipeline.campus import BEIKE, BEIKE_CODE
+    from pipeline.careers import parse_beike
+
+    page = """应届生招聘
+AI产品经理（成都）【2027届秋招】(J73294)
+校园招聘
+全职
+四川省·成都市
+本科
+产品类
+工作职责
+1、用 Agent 做智能分流，设计人机协作。
+任职资格
+1、硕士及以上学历，毕业时间：2026年9月-2027年8月，专业不限。
+立即投递
+收藏"""
+    entry = parse_beike(BEIKE, page, enabled=True)
+    result = assess(entry, now=WHEN)
+    assert (result.source.code, result.role, result.cities) == (BEIKE_CODE, "AI 产品", ("成都",))
+    assert "硕士" in result.eligibility and "本科标签" in result.conditions[0]
+    assert "海外站" in result.case and "漏分" in result.tip
+    assert to_job(result)["applyUrl"] == BEIKE
+    assert parse_cities("四川省·成都市、北京市-顺义区") == ("成都", "北京")
+    assert not parse_cities("成都市以外、北京市-未知")
+    with pytest.raises(Rejected):
+        parse_beike(BEIKE, page, enabled=False)
+    for wrong in (BEIKE + "&next=1", BEIKE.replace("c27c", "d27c"), BEIKE.replace("campus.", "")):
+        with pytest.raises(Rejected):
+            canonical_url(wrong)
+    for old, new in (("J73294", "J73497"), ("成都市", "德阳市"), ("全职", "实习"),
+                     ("立即投递", "已停止招聘"), ("校园招聘", "社会招聘"), ("硕士", "本科"),
+                     ("2027年8月", "2028年8月"), ("人机协作", "广告营销")):
+        with pytest.raises(Rejected):
+            assess(parse_beike(BEIKE, page.replace(old, new), enabled=True), now=WHEN)
+    with pytest.raises(Rejected):
+        assess(entry, now=WHEN.replace(year=2027, month=9))
+
+
 def test_ztc_requires_exact_form_both_first_preferences_and_deadline():
     from bs4 import BeautifulSoup
     from pipeline.campus import ZTC, ZTC_FORM

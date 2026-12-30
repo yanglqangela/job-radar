@@ -13,16 +13,26 @@ LOCAL = ("重庆", "成都", "绵阳", "德阳", "宜宾", "南充", "泸州", "
 CITIES = (*LOCAL, "北京", "上海", "广州", "深圳")
 ROLES = ("AI 产品", "Agent 开发", "后端开发", "算法")
 KINDS = ("2027 届校招", "实习")
-# 该职位由中国航信校园招聘的「重庆分公司」列表进入。简章单独标明届别。
+# 航信简章单独标明届别。仅允许已逐个核对过的两个校招岗位。
 TRAVELSKY_ID = "6aeade10e520070c28cb3e39"
-TRAVELSKY = ("https://wecruit.hotjob.cn/SU6358e2600dcad448466b5464/pb/posDetail.html"
-             f"?postId={TRAVELSKY_ID}&postType=campus")
+TRAVELSKY_PM_ID = "6aeadeb80a8d6d78437abe0a"
+_SKY_PATH = "https://wecruit.hotjob.cn/SU6358e2600dcad448466b5464/pb/posDetail.html"
+TRAVELSKY = f"{_SKY_PATH}?postId={TRAVELSKY_ID}&postType=campus"
+TRAVELSKY_PM = f"{_SKY_PATH}?postId={TRAVELSKY_PM_ID}&postType=campus"
+SKY_POSTS = {
+    TRAVELSKY: (TRAVELSKY_ID, "开发工程师", "技术类", "重庆市-渝北区"),
+    TRAVELSKY_PM: (TRAVELSKY_PM_ID, "产品助理（AI方向）", "业务类", "北京市-顺义区"),
+}
 TRAVELSKY_COHORT = "https://career.nankai.edu.cn/correcruit/content/id/120536.html"
+BEIKE = "https://campus.ke.com/campus/detail?jobAdId=c27cbd42-a581-4261-bb38-168888f19b97"
+BEIKE_CODE = "J73294"
+BEIKE_TITLE = "AI产品经理（成都）【2027届秋招】"
 ZTC = "https://www.ztccloud.com.cn/careers/campus-product-manager.html"
 ZTC_FORM = "https://www.wenjuan.com/s/UZBZJvhceK/"
 EMPLOYERS = {
     "www.ztccloud.com.cn": "中兴新云",
     "wecruit.hotjob.cn": "中国航信",
+    "campus.ke.com": "贝壳",
     "jobs.bytedance.com": "字节跳动",
     "dcar.jobs.feishu.cn": "懂车帝",
     "talent.baidu.com": "百度",
@@ -39,7 +49,7 @@ class Rejected(ValueError):
 
 
 def canonical_url(url: str) -> str:
-    if not isinstance(url, str) or (url not in (TRAVELSKY, ZTC) and not _DETAIL.fullmatch(url)):
+    if not isinstance(url, str) or (url not in SKY_POSTS and url not in (ZTC, BEIKE) and not _DETAIL.fullmatch(url)):
         raise Rejected("只接受受支持的招聘官网 HTTPS 详情链接，须去掉跟踪参数。")
     return url.replace("https://bytedance.jobs.feishu.cn/", "https://jobs.bytedance.com/")
 
@@ -54,9 +64,11 @@ def compact(text: str) -> str:
 
 def parse_cities(value: str) -> tuple[str, ...]:
     # 只读详情页的地点栏，不将招聘介绍、团队总部或“相关职位”中的地名算入。
-    names = {m.removeprefix("四川省").removesuffix("市") for m in re.split(r"[\s,，、/;；|]+", value.strip())}
-    if "重庆市-渝北区" in names:
-        names.add("重庆")
+    names = {re.sub(r"^四川省·?", "", place).removesuffix("市")
+             for place in re.split(r"[\s,，、/;；|]+", value.strip())}
+    for place, city in (("重庆市-渝北区", "重庆"), ("北京市-顺义区", "北京")):
+        if place in names:
+            names.add(city)
     return tuple(city for city in CITIES if city in names)
 
 
@@ -70,7 +82,7 @@ def role_for(title: str, duties: str = "", department: str = "") -> str:
         if (re.search(r"产品(?:经理|实习|策划|助理)|技术产品经理", t)
                 and re.search(r"(?<![a-z])ai(?![a-z])|智能体|大模型|agent|人工智能|aigc|llm", t)
                 and not re.search(r"商业化销售|产品设计师|产品研发|全栈开发", t)
-                and (not team or "产品" in team)
+                and (not team or "产品" in team or (team == "业务类" and t == "产品助理（ai方向）"))
                 and (not d or re.search(r"模型|智能体|agent|ai|人工智能", d))):
             return ROLES[0]
     if re.search("产品经理|产品实习|设计师|项目经理|研究实习|研究方向|关键技术研究|单片机|教学|课程顾问", t):
@@ -147,7 +159,7 @@ class Vacancy:
             "kind": self.kind, "eligibility": self.eligibility, "checked": self.checked,
             "conditions": list(self.conditions), "skills": list(self.skills),
             "case": self.case, "tip": self.tip,
-            **({"cohortSource": TRAVELSKY_COHORT} if self.url == TRAVELSKY else {}),
+            **({"cohortSource": TRAVELSKY_COHORT} if self.url in SKY_POSTS else {}),
             **({"manualForm": ZTC_FORM} if self.url == ZTC else {}),
         }
 
@@ -193,6 +205,12 @@ def _deadline(text: str, today: date) -> None:
 
 def _recommendation(role: str, text: str) -> tuple[str, str]:
     if role == ROLES[0]:
+        if "智能分流" in text and "人机协作" in text:
+            return "DO&SH 海外站 / 线索", "用同一封来信问两类产品的例子讲分派，再挑一封信息不足的来信，说明如何复核漏分和错分。"
+        if "经营agent" in text and "评测" in text:
+            return "DO&SH 海外站 / 线索", "讲清一条分派规则如何变成可执行的步骤，再用同名误连的反例说明如何设计评测样本。"
+        if "ai产品poc" in text:
+            return "职航 / DO&SH 海外站", "演示如何从一条真实需求做出原型，用一封无法判断品牌的邮件说明模型判断和业务规则如何配合。"
         if re.search("经营agent|商家|经营诊断|b端产品|业务流程和规则", text):
             return "DO&SH 海外站", "从一封跨品牌询价邮件讲起，解释怎样把运营的分派规则写进流程，哪里必须保留人工确认。"
         if re.search("人力资源|hr系统|招聘系统", text):
@@ -264,12 +282,24 @@ def assess(post: Posting, *, now: datetime | None = None) -> Vacancy:
                 or moment.date() > date(2026, 12, 31)):
             raise Rejected("中兴新云职位或批次已变化")
         eligibility = "2027 届校招，国内毕业时间为 2027 年 1 至 6 月"
-    elif url == TRAVELSKY:
-        if (post.code != TRAVELSKY_ID or title != "开发工程师" or post.location != "重庆市-渝北区"
-                or campaign != "校园招聘" or "硕士研究生及以上学历应届生" not in needs
-                or "java后端" not in duties or moment.date() > date(2027, 6, 30)):
+    elif url in SKY_POSTS:
+        code, name, _, location = SKY_POSTS[url]
+        if (post.code != code or post.title != name or post.location != location
+                or campaign != "校园招聘" or "硕士研究生及以上学历" not in needs
+                or moment.date() > date(2027, 6, 30)):
             raise Rejected("中国航信校招职位与已查证的招聘批次不符")
-        eligibility = "校招简章为 2027 届，单岗要求应届硕士及以上"
+        if url == TRAVELSKY and ("硕士研究生及以上学历应届生" not in needs or "java后端" not in duties):
+            raise Rejected("重庆开发岗要求已变化")
+        if url == TRAVELSKY_PM and ("ai产品poc" not in duties or "agent" not in needs):
+            raise Rejected("北京产品助理的岗位要求已变化")
+        eligibility = "校招简章为 2027 届，单岗要求" + ("应届" if url == TRAVELSKY else "") + "硕士及以上"
+    elif url == BEIKE:
+        if (post.code != BEIKE_CODE or post.title != BEIKE_TITLE or post.location != "四川省·成都市"
+                or campaign != "校园招聘全职" or post.department != "产品类"
+                or not re.search(r"硕士及以上学历[，,]毕业时间[：:]2026年9月[-–至]2027年8月", needs)
+                or "智能分流" not in duties or "人机协作" not in duties or moment.date() > date(2027, 8, 31)):
+            raise Rejected("贝壳成都职位、毕业时间或学历要求已变化")
+        eligibility = "2027 届校招，正文要求硕士及以上，2026 年 9 月至 2027 年 8 月毕业"
     else:
         eligibility = _graduation(title + campaign + needs + duties, intern)
     if not intern and (site == "talent.baidu.com" and "/GRADUATE/" not in url):
@@ -282,6 +312,14 @@ def assess(post: Posting, *, now: datetime | None = None) -> Vacancy:
         if age.days < 0 or age.days > 90:
             raise Rejected("更新日期超过 90 天或尚未开放")
     conditions = ["12 月 31 日截止", "需本人填写官网网申表"] if url == ZTC else []
+    if url == BEIKE:
+        conditions.append("按任职资格正文核对硕士学历，不能只看列表的本科标签")
+    if url in SKY_POSTS:
+        conditions.append("每家单位每次限投一个职位")
+    if url == TRAVELSKY_PM:
+        conditions.append("工作也包括产品宣传、推广和投标")
+    if role == ROLES[1] and "高可用系统开发经验" in needs and "完整agent系统落地经验" in needs:
+        conditions.append("需有高可用系统开发和完整 Agent 系统落地经验")
     if role == ROLES[3] and re.search(r"spark、hive、storm、hadoop等至少一项", needs):
         conditions.append("需熟悉 Spark、Hive、Storm 或 Hadoop 中至少一项")
     for part in re.split(r"[。；;\n，,]", post.requirements + "\n" + post.duties):
@@ -308,8 +346,10 @@ def _priority(item: Vacancy) -> tuple:
         3 if item.kind == KINDS[0] else 1 if "明确面向" in item.eligibility else 0,
         6 if item.role == ROLES[2] and "重庆" in item.cities and "Java" in item.skills else 0,
         6 if item.role == ROLES[1] and re.search("模型适配|上下文管理|agent评测", compact(item.source.duties)) else 0,
+        5 if item.role == ROLES[1] and "上下文工程" in item.source.duties and "模型适配" in item.source.duties else 0,
         3 if re.search("大模型产品经理|智能经营agent|产品实习生（评测|agent方向", t) else 0,
         6 if item.role == ROLES[0] and re.search("客服agent|商家经营|知识检索", compact(item.source.duties)) else 0,
+        9 if item.role == ROLES[0] and re.search("智能分流|受理分派", compact(item.source.duties)) else 0,
         3 if len(item.cities) == 1 else 0,
         2 if re.search("java|python|sql|agent评测", compact(item.source.requirements)) else 0,
         -4 if re.search("基础设施|存储|编译|音视频", t) else 0,
@@ -332,7 +372,7 @@ def shortlist(items: list[Vacancy], limit: int = 8, *, role: str = "") -> list[V
     result: list[Vacancy] = []
 
     def pick(roles: tuple[str, ...], count: int):
-        for _ in range(count):
+        for slot in range(count):
             available = [x for x in candidates if x.role in roles and
                          not any(y.url == x.url or (y.company, y.source.code) == (x.company, x.source.code)
                                  for y in result)]
@@ -346,7 +386,8 @@ def shortlist(items: list[Vacancy], limit: int = 8, *, role: str = "") -> list[V
                     sum(p.role == x.role for p in group) if len(roles) > 1 else 0,
                     # 同一方向有急迫截止日的先看，多种类型都已覆盖后回到岗位本身。
                     x.url != ZTC,
-                    len(roles) == 1 and bool(group) and all(p.kind == x.kind for p in group),
+                    # 先看最贴近项目的岗位，只在最后一个名额补尚未覆盖的校招或实习。
+                    len(roles) == 1 and slot == count - 1 and bool(group) and all(p.kind == x.kind for p in group),
                     sum(p.company == x.company for p in group),
                     _priority(x),
                 )
@@ -381,7 +422,8 @@ def to_job(item: Vacancy) -> dict:
     # 截断列表只影响卡片，资格筛选与官网复核始终读取完整文本。
     duties = [x for x in tasks if re.match(r"^\d+[.、)）]", x)] or tasks
     return {
-        "id": job_id(item.url.split("?")[0] + "/" + source.code if item.url == TRAVELSKY else item.url), "date": item.checked[:10], "firstSeenAt": item.checked,
+        "id": job_id(item.url.split("?")[0] + "/" + source.code if "?" in item.url else item.url),
+        "date": item.checked[:10], "firstSeenAt": item.checked,
         "title": source.title, "company": item.company, "location": "、".join(item.cities),
         "salary": "", "category": item.role, "url": item.url, "applyUrl": item.url,
         "source": "official", "summary": "", "skills": list(item.skills), "pushed": False,
@@ -389,7 +431,7 @@ def to_job(item: Vacancy) -> dict:
         "campus": {"kind": item.kind, "code": source.code, "eligibility": item.eligibility,
                    "checkedAt": item.checked, "conditions": list(item.conditions), "case": item.case,
                    "regional": item.local, "allLocations": source.location,
-                   **({"cohortSource": TRAVELSKY_COHORT} if item.url == TRAVELSKY else {}),
+                   **({"cohortSource": TRAVELSKY_COHORT} if item.url in SKY_POSTS else {}),
                    **({"manualForm": ZTC_FORM} if item.url == ZTC else {})},
         "match": {"source": "official", "score": 0, "summary": item.tip,
                   "matchedSkills": [], "missingSkills": [], "advantages": [], "gaps": [], "suggestions": []},
