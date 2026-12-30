@@ -41,6 +41,13 @@
 
 发布后，打开 `#/resume` 或 `#/resume?focus=tech`，使用顶部的「复制简历链接」分享当前方向。页面只读取公开数据。切换岗位时，代表项目与亮点会同步更新。
 
+### 更新开源贡献
+
+1. 在 [GitHub 合并记录](https://github.com/pulls?q=is%3Apr+is%3Amerged+author%3Ayanglqangela+-user%3Ayanglqangela)核对作者、目标仓库和合并日期，打开 Files changed 确认具体改动。只收录公开上游仓库已经合并的 PR。
+2. 在 `web/src/data/merged.json` 按合并时间倒序添加链接、GitHub UTC 日期、类别、标题和正文。按主要改动分为「代码」和「文档」。标题写触发问题的操作，正文写当时看见的现象、修改和验证结果。测试样本与线上用户数据分开写。
+3. 遇到新仓库，在 `web/src/lib/contributions.ts` 填显示名称，并在 `tests/test_portfolio_output.py` 增加审核过的上游路径。首页和两份简历的精选项在 `web/src/components/portfolio/Contributions.tsx` 单独挑选。总数按记录计算。
+4. 在 `#/opensource` 用手机选择项目，再用桌面切换同一个项目。检查地址、条数、每个 PR 的原始链接，以及从技术简历进入后返回项目页的方向。
+
 ### 图片和链接
 
 - 展厅使用 `cover`，详情页使用 `screenshots`。封面建议 16∶10，宽 1200 至 1600 像素。截图说明标明是线上页面、仓库原型还是本地演示。
@@ -98,6 +105,6 @@ npm run preview
 
 ## 3. 发布
 
-- 将源文件、生成的数据和新增素材提交给 Git。GitHub Pages 从 `gh-pages` 发布，确认构建成功后再检查线上首页和详情页。现有备用发布命令为 `python scripts/publish_site.py`，运行前阅读脚本的前置条件。
+- 将源文件、生成的数据和新增素材提交给 Git。推送到 `main` 后，GitHub Actions 通过 `deploy.yml` 发布 Pages。先确认部署成功，再检查线上首页和详情页。备用静态分支为 `gh-pages`，使用 `python scripts/publish_site.py` 前阅读脚本的前置条件。
 - 服务器通过只读挂载提供静态站点。先备份现有站点，再从同一份构建按顺序更新公开资源、`data/portfolio.json` 和 `index.html`。保留挂载目录和旧版带哈希的资源，避免已打开的页面加载失败。
 - 工作台的加密数据和公开问答知识库独立维护。只改作品集时保留现有工作台数据，作品集的文案改动不会自动写入问答知识库。

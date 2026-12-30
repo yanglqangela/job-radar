@@ -1,5 +1,40 @@
 [
   {
+    "url": "https://github.com/Imbad0202/academic-research-skills/pull/1393",
+    "merged": "2026-12-29",
+    "kind": "文档",
+    "title": "研究没进展和论文没写完，怎么区分",
+    "detail": "两份指南都用 15 轮对话判断停滞，正常讨论也可能被叫停。我把研究流程改为看连续几轮没有新发现，论文规划则看总轮数和未完成的章节。两处都引用各自的规则，并补了回归测试。"
+  },
+  {
+    "url": "https://github.com/KnifeLemon/Filee/pull/2654",
+    "merged": "2026-12-29",
+    "kind": "代码",
+    "title": "把 Markdown 里的警告保留到导出页面",
+    "detail": "导出 HTML 后，警告和普通提示看起来差不多。我复用解析器已有的五种标记，让图标、标题和左边线颜色对应。给转换器补的五个用例，修改前都失败，修改后全部通过。"
+  },
+  {
+    "url": "https://github.com/pcottle/learnGitBranching/pull/1567",
+    "merged": "2026-12-29",
+    "kind": "代码",
+    "title": "做 Git 关卡时，卡住了能问下一步",
+    "detail": "自己设计关卡时，输入 hint 原来会报错。我让提示跟着进度走。设好起点、提交一次，提示就指向「定义目标」。目标保存后，再问就提示命名。我核过 27 种语言的提示，查看提示不会改动提交树。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30957",
+    "merged": "2026-12-29",
+    "kind": "代码",
+    "title": "再点一次「重新生成」，为什么会报错？",
+    "detail": "第一次请求已经发出，按钮却还亮着。连点后，用户可能看到第二次请求的报错，以为第一次也失败了。我让按钮一点击就暂时禁用，保留复制操作。请求失败后，用户可以再试。"
+  },
+  {
+    "url": "https://github.com/CherryHQ/cherry-studio/pull/30726",
+    "merged": "2026-12-29",
+    "kind": "代码",
+    "title": "新建对话的快捷键，什么时候该生效？",
+    "detail": "输入框自动获得焦点后，即使一个字都没写，新建对话的快捷键也会失效。我只给空白输入框放行。哪怕只加了附件、还没打字，快捷键也不会打断这份草稿。"
+  },
+  {
     "url": "https://github.com/CherryHQ/cherry-studio/pull/30956",
     "merged": "2026-12-29",
     "kind": "代码",

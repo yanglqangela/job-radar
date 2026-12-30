@@ -5,6 +5,9 @@ const names: Record<string, string> = {
   "bytedance/deer-flow": "DeerFlow",
   "CherryHQ/cherry-studio": "Cherry Studio",
   "stablyai/orca": "Orca",
+  "pcottle/learnGitBranching": "Learn Git Branching",
+  "KnifeLemon/Filee": "Filee",
+  "Imbad0202/academic-research-skills": "Academic Research Skills",
 };
 
 export const contributions = records.map(item => {
@@ -13,7 +16,8 @@ export const contributions = records.map(item => {
   return { ...item, project, number };
 });
 
-export const contributedProjects = Object.values(names);
+const projects = new Set(contributions.map(pr => pr.project));
+export const contributedProjects = [...new Set([...Object.values(names), ...projects])].filter(name => projects.has(name));
 
 export function selectedPRs(...identifiers: string[]) {
   return identifiers.flatMap(id => {

@@ -165,17 +165,23 @@ def test_github_links_only_point_to_reviewed_public_projects():
 def test_open_source_links_are_unique_and_point_to_merged_upstream_prs():
     records = json.loads((ROOT / "web/src/data/merged.json").read_text(encoding="utf-8"))
     urls = {record["url"] for record in records}
-    assert len(urls) == len(records) >= 20
+    assert len(urls) == len(records) >= 26
     assert all(record["title"] and record["detail"] and record["kind"] in {"代码", "文档"}
                and re.fullmatch(r"20\d\d-\d\d-\d\d", record["merged"]) for record in records)
     assert all(re.fullmatch(
-        r"https://github\.com/(infiniflow/ragflow|bytedance/deer-flow|CherryHQ/cherry-studio|stablyai/orca)/pull/[1-9]\d*",
+        r"https://github\.com/(infiniflow/ragflow|bytedance/deer-flow|CherryHQ/cherry-studio|stablyai/orca"
+        r"|pcottle/learnGitBranching|KnifeLemon/Filee|Imbad0202/academic-research-skills)/pull/[1-9]\d*",
         url,
     ) for url in urls)
     for link in ("infiniflow/ragflow/pull/23928", "infiniflow/ragflow/pull/24390",
                  "bytedance/deer-flow/pull/9936", "CherryHQ/cherry-studio/pull/30730",
-                 "stablyai/orca/pull/86418"):
+                 "stablyai/orca/pull/86418", "CherryHQ/cherry-studio/pull/30957",
+                 "pcottle/learnGitBranching/pull/1567", "KnifeLemon/Filee/pull/2654",
+                 "Imbad0202/academic-research-skills/pull/1393", "CherryHQ/cherry-studio/pull/30726"):
         assert "https://github.com/" + link in urls
+    assert [entry["merged"] for entry in records] == sorted(
+        (entry["merged"] for entry in records), reverse=True
+    )
 
 
 def test_screenshots_exist_and_are_relative():
