@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "lastRunAt": "",
-  "runDate": "",
+  "lastRunAt": "2026-12-30T16:00:35+08:00",
+  "runDate": "2026-12-30",
   "status": "ok",
-  "newJobs": 0,
-  "totalJobs": 0,
+  "newJobs": 8,
+  "totalJobs": 8,
   "degradedReasons": []
 }
