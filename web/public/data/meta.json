@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "lastRunAt": "2027-01-01T16:28:27+08:00",
-  "runDate": "2027-01-01",
+  "lastRunAt": "2027-01-02T15:50:06+08:00",
+  "runDate": "2027-01-02",
   "status": "degraded",
-  "newJobs": 2,
+  "newJobs": 0,
   "totalJobs": 12,
   "degradedReasons": [
     "部分招聘页暂不可用"
